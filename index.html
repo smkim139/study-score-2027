@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 자격점수 10점 달성 로드맵 대시보드</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #0055a5;
+    --primary-light: #e8f1fa;
+    --accent: #009688;
+    --accent-light: #e0f2f1;
+    --purple: #6366f1;
+    --purple-light: #eef2ff;
+    --warn: #d97706;
+    --warn-bg: #fef3c7;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+  .container { max-width: 1260px; margin: 0 auto; }
+
+  .err-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.85rem; }
+  .err-banner.show { display: block; }
+
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; }
+  h1 { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+  .subtitle { font-size: 0.86rem; color: var(--muted); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.2s; }
+  .btn-outline:hover { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
+  .btn-reset:hover { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .kpi-card { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
+  .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+  .kpi-value.highlight { color: var(--primary); }
+  .kpi-value.success { color: var(--accent); }
+  .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  .progress-card { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 20px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
+  .bar-bg { width: 100%; height: 22px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex; position: relative; }
+  .bar-confirmed { height: 100%; background: linear-gradient(90deg, #0055a5, #0077cc); transition: width 0.4s ease; }
+  .bar-pending { height: 100%; background: #93c5fd; transition: width 0.4s ease; }
+  .target-line { position: absolute; left: calc(10 / 12 * 100%); top: 0; bottom: 0; width: 2px; background: var(--danger); z-index: 2; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .main-grid { display: grid; grid-template-columns: 350px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 20px; }
+  .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cal-nav { display: flex; gap: 6px; align-items: center; }
+  .cal-btn { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: var(--text); }
+  .cal-btn:hover { background: var(--primary-light); color: var(--primary); }
+  .cal-month-label { font-weight: 800; font-size: 0.98rem; min-width: 95px; text-align: center; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 0.74rem; font-weight: 700; color: var(--muted); padding-bottom: 6px; }
+  .cal-dow:first-child { color: var(--danger); }
+  .cal-dow:last-child { color: var(--primary); }
+  .cal-cell { min-height: 42px; border-radius: 8px; padding: 4px 2px; font-size: 0.8rem; position: relative; border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; cursor: default; }
+  .cal-cell.other-month { color: #cbd5e1; }
+  .cal-cell.today { border-color: var(--primary); font-weight: 800; background: #f8fafc; }
+  .cal-cell.has-apply { background: #fffbeb; border-color: #fde68a; cursor: pointer; }
+  .cal-cell.has-exam { background: #eff6ff; border-color: #bfdbfe; cursor: pointer; }
+  .cal-cell.has-both { background: linear-gradient(135deg, #fffbeb 50%, #eff6ff 50%); border-color: #93c5fd; cursor: pointer; }
+  .cal-num { font-size: 0.78rem; line-height: 1.2; }
+  .cal-dots { display: flex; gap: 3px; margin-top: 4px; }
+  .c-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .c-dot.apply { background: var(--warn); }
+  .c-dot.exam { background: var(--primary); }
+  .cal-events-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.8rem; }
+  .cal-ev-line { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .cal-tag { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .cal-tag.apply { background: var(--warn-bg); color: var(--warn); }
+  .cal-tag.exam { background: var(--primary-light); color: var(--primary); }
+
+  .dday-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: #f8fafc; margin-bottom: 8px; border-left: 4px solid var(--primary); }
+  .dday-item.apply { border-left-color: var(--warn); background: #fffbeb; }
+  .dday-info strong { display: block; font-size: 0.86rem; }
+  .dday-info span { font-size: 0.76rem; color: var(--muted); }
+  .dday-badge { font-weight: 800; font-size: 0.8rem; padding: 3px 9px; border-radius: 999px; background: var(--primary-light); color: var(--primary); white-space: nowrap; }
+  .dday-item.apply .dday-badge { background: #fef3c7; color: #b45309; }
+
+  .held-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .held-chip { font-size: 0.76rem; background: #f1f5f9; padding: 4px 10px; border-radius: 999px; color: #334155; font-weight: 600; }
+
+  .exam-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #fff; transition: 0.2s; }
+  .exam-card.done { background: #f0fdf4; border-color: #bbf7d0; }
+  .exam-card.prereq { background: #f8fafc; }
+  .exam-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .exam-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .exam-name { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+  .pts-pill { font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: var(--primary-light); color: var(--primary); }
+  .pts-pill.zero { background: #e2e8f0; color: #475569; }
+  .link-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: var(--primary); text-decoration: none; font-size: 0.74rem; font-weight: 700; }
+  .link-btn:hover { background: var(--primary); color: #fff; }
+  .exam-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+  select.status-select { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 700; background: #fff; cursor: pointer; }
+
+  .overall-study { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .overall-label { font-size: 0.8rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .overall-bar-bg { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .overall-bar-fill { height: 100%; background: linear-gradient(90deg, #009688, #10b981); transition: width 0.3s ease; }
+  .overall-pct { font-size: 0.85rem; font-weight: 800; color: var(--accent); min-width: 42px; text-align: right; }
+
+  .tracks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 720px) { .tracks-grid { grid-template-columns: 1fr; } }
+
+  .track-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .track-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .track-name { font-size: 0.82rem; font-weight: 800; color: var(--text); }
+  .track-pct { font-size: 0.82rem; font-weight: 800; color: var(--primary); }
+  .track-bar { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .track-bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+  .track-bar-fill.summary { background: var(--purple); }
+  .track-bar-fill.practice { background: var(--accent); }
+
+  .material-input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.78rem; margin-bottom: 6px; background: #fff; color: var(--text); }
+  .material-input:focus { outline: none; border-color: var(--primary); }
+
+  .num-row { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+  .num-input { width: 62px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-align: right; background: #fff; color: var(--text); }
+  .num-input:focus { outline: none; border-color: var(--primary); }
+  .unit-select { padding: 4px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.74rem; background: #fff; color: var(--muted); }
+  .quick-add { margin-left: auto; background: var(--primary-light); color: var(--primary); border: none; border-radius: 5px; padding: 3px 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+  .quick-add:hover { background: var(--primary); color: #fff; }
+  .last-log { font-size: 0.71rem; color: var(--muted); margin-top: 5px; text-align: right; }
+
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-box { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+  .modal-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+  .modal-textarea { width: 100%; height: 180px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.78rem; font-family: monospace; margin-bottom: 12px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-primary { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="err-banner" id="err-banner"></div>
+
+  <header>
+    <div>
+      <h1>2027 자격점수 10점 달성 로드맵 & 학습 진도 대시보드</h1>
+      <div class="subtitle">GitHub Pages 배포용 · 같은 URL로 폰·태블릿 접속 시 각 기기 브라우저에 자동 저장되며 JSON으로 동기화할 수 있습니다.</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" onclick="exportBackup()">백업 JSON 복사</button>
+      <button class="btn-outline" onclick="openImportModal()">JSON 불러오기</button>
+      <button class="btn-outline btn-reset" onclick="resetData()">초기값 복원</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">현재 확정 점수</div>
+      <div class="kpi-value highlight" id="kpi-confirmed">5.5점</div>
+      <div class="kpi-sub">목표 10.0점까지 <strong id="kpi-remain">4.5점</strong> 남음</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">발표 대기 점수</div>
+      <div class="kpi-value" id="kpi-pending">+0.5점</div>
+      <div class="kpi-sub">리눅스마스터 2차 (12/31 발표)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">전체 학습 평균 진도율</div>
+      <div class="kpi-value success" id="kpi-study-avg">0%</div>
+      <div class="kpi-sub" id="kpi-study-sub">책 · 요약본 · 문제풀이 분량 기준</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">다음 핵심 일정</div>
+      <div class="kpi-value" style="font-size:1.25rem; padding-top:6px;" id="kpi-next-title">-</div>
+      <div class="kpi-sub" id="kpi-next-dday">-</div>
+    </div>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-header">
+      <span>목표 점수 달성률 (기준: 10.0점 / 최대 트랙: 11.5점)</span>
+      <span id="progress-text">5.5 / 10.0점 (55%)</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-confirmed" id="bar-confirmed" style="width: 45.8%"></div>
+      <div class="bar-pending" id="bar-pending" style="width: 4.2%"></div>
+      <div class="target-line" title="목표 10.0점 선"></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#0055a5"></i>확정 점수</span>
+      <span><i class="dot" style="background:#93c5fd"></i>발표 대기</span>
+      <span><i class="dot" style="background:#ef4444"></i>목표 기준선 (10.0점)</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div>
+      <div class="panel">
+        <div class="cal-header">
+          <span style="font-weight:700; font-size:1.02rem;">시험 · 접수 달력</span>
+          <div class="cal-nav">
+            <button class="cal-btn" onclick="changeMonth(-1)">◀</button>
+            <span class="cal-month-label" id="cal-month-label">2027년 1월</span>
+            <button class="cal-btn" onclick="changeMonth(1)">▶</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-events-box" id="cal-month-events"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">다가오는 접수 · 시험 D-Day</div>
+        <div id="dday-list"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-title">기확보 자격증 (5.5점)</div>
+        <div class="held-list">
+          <span class="held-chip">석사 (1.5)</span>
+          <span class="held-chip">정보처리기사 (1.0)</span>
+          <span class="held-chip">농협PC 1급 (1.0)</span>
+          <span class="held-chip">ADsP (0.5)</span>
+          <span class="held-chip">외환전문역 1종 (0.5)</span>
+          <span class="held-chip">은행 FP (0.5)</span>
+          <span class="held-chip">ARPS (0.5)</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div id="exam-cards-container">
+
+      <div class="exam-card" data-exam-id="linux">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">리눅스마스터 2차</span>
+            <span class="pts-pill">+0.5점</span>
+            <a class="link-btn" href="https://www.ihd.or.kr" target="_blank" rel="noopener noreferrer">🔗 KAIT 자격검정 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>응시 완료</strong></span>
+            <span>시험: <strong>12/31(목) 발표</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 6.0점</span>
+            <select class="status-select" onchange="updateStatus('linux', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">100%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:100%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value="핵심 이론서"
+          onchange="updateTrackField('linux', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="100" title="완료 분량"
+            onchange="updateTrackField('linux', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="100" title="전체 목표 분량"
+            onchange="updateTrackField('linux', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('linux', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('linux', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">최근: 응시완료</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">100%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:100%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="개인 요약본"
+          onchange="updateTrackField('linux', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="100" title="완료 분량"
+            onchange="updateTrackField('linux', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="100" title="전체 목표 분량"
+            onchange="updateTrackField('linux', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('linux', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('linux', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">최근: 응시완료</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">100%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:100%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출문제 은행"
+          onchange="updateTrackField('linux', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="10" title="완료 분량"
+            onchange="updateTrackField('linux', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="10" title="전체 목표 분량"
+            onchange="updateTrackField('linux', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('linux', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('linux', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">최근: 응시완료</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="credit">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">신용분석사 1차</span>
+            <span class="pts-pill">+1.5점</span>
+            <a class="link-btn" href="https://www.kbi.or.kr" target="_blank" rel="noopener noreferrer">🔗 한국금융연수원 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>1.12(화)~1.19(화)</strong></span>
+            <span>시험: <strong>2/20(토) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 7.5점</span>
+            <select class="status-select" onchange="updateStatus('credit', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value=""
+          onchange="updateTrackField('credit', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('credit', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('credit', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('credit', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('credit', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="직접 정리 요약본"
+          onchange="updateTrackField('credit', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('credit', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('credit', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('credit', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('credit', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출·연습문제"
+          onchange="updateTrackField('credit', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('credit', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('credit', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('credit', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('credit', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="sqld">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">SQLD 1차</span>
+            <span class="pts-pill">+0.5점</span>
+            <a class="link-btn" href="https://www.dataq.or.kr" target="_blank" rel="noopener noreferrer">🔗 데이터자격검정 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>2.1(월)~2.5(금)</strong></span>
+            <span>시험: <strong>3/13(토) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 8.0점</span>
+            <select class="status-select" onchange="updateStatus('sqld', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value="이패스코리아 SQLD (2026)"
+          onchange="updateTrackField('sqld', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('sqld', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('sqld', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('sqld', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('sqld', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="오답·핵심 요약본"
+          onchange="updateTrackField('sqld', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('sqld', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('sqld', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('sqld', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('sqld', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출·모의고사"
+          onchange="updateTrackField('sqld', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('sqld', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('sqld', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('sqld', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('sqld', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="deriv">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">파생상품투자권유자문인력</span>
+            <span class="pts-pill">+1.0점</span>
+            <a class="link-btn" href="https://license.kofia.or.kr" target="_blank" rel="noopener noreferrer">🔗 금융투자협회 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>2.22(월)~2.26(금)</strong></span>
+            <span>시험: <strong>3/28(일) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 9.0점</span>
+            <select class="status-select" onchange="updateStatus('deriv', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value="해커스 파생상품 (2026)"
+          onchange="updateTrackField('deriv', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('deriv', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('deriv', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('deriv', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('deriv', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="직접 정리 요약본"
+          onchange="updateTrackField('deriv', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('deriv', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('deriv', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('deriv', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('deriv', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출·예상문제"
+          onchange="updateTrackField('deriv', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('deriv', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('deriv', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('deriv', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('deriv', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card prereq" data-exam-id="agency">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">생명보험대리점 (537회)</span>
+            <span class="pts-pill zero">선행필수(0점)</span>
+            <a class="link-btn" href="https://is.in.or.kr" target="_blank" rel="noopener noreferrer">🔗 보험연수원 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>보험연수원 개인접수</strong></span>
+            <span>시험: <strong>4/24(토) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 9.0점</span>
+            <select class="status-select" onchange="updateStatus('agency', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value=""
+          onchange="updateTrackField('agency', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('agency', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('agency', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('agency', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('agency', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="핵심 요약본"
+          onchange="updateTrackField('agency', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('agency', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('agency', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('agency', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('agency', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출문제"
+          onchange="updateTrackField('agency', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('agency', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('agency', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('agency', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('agency', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="var">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">변액보험 판매자격</span>
+            <span class="pts-pill">+1.0점</span>
+            <a class="link-btn" href="https://exam.insure.or.kr" target="_blank" rel="noopener noreferrer">🔗 생명보험협회 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>생보협회 개인접수</strong></span>
+            <span>시험: <strong>5월 중 (IBT)</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 10.0점</span>
+            <select class="status-select" onchange="updateStatus('var', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value=""
+          onchange="updateTrackField('var', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('var', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('var', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('var', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('var', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="핵심 요약본"
+          onchange="updateTrackField('var', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('var', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('var', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('var', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('var', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출문제"
+          onchange="updateTrackField('var', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('var', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('var', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('var', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('var', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="fund">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">펀드투자권유자문인력</span>
+            <span class="pts-pill">+1.0점</span>
+            <a class="link-btn" href="https://license.kofia.or.kr" target="_blank" rel="noopener noreferrer">🔗 금융투자협회 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>4.19(월)~4.23(금)</strong></span>
+            <span>시험: <strong>5/30(일) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 11.0점</span>
+            <select class="status-select" onchange="updateStatus('fund', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value="패스코드 펀드 (2026)"
+          onchange="updateTrackField('fund', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('fund', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('fund', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('fund', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('fund', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="직접 정리 요약본"
+          onchange="updateTrackField('fund', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('fund', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('fund', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('fund', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('fund', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출·예상문제"
+          onchange="updateTrackField('fund', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('fund', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('fund', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('fund', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" selected>회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('fund', 'practice', 1)">+1</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+
+      <div class="exam-card" data-exam-id="acct">
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">회계관리 1급 4차</span>
+            <span class="pts-pill">+0.5점</span>
+            <a class="link-btn" href="https://www.samilexam.com" target="_blank" rel="noopener noreferrer">🔗 삼일회계법인 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>6.1(화)~6.8(화)</strong></span>
+            <span>시험: <strong>6/26(토) 시험</strong></span>
+            <span style="color:var(--primary); font-weight:700;">누적 11.5점</span>
+            <select class="status-select" onchange="updateStatus('acct', this.value)">
+              <option value="planned">예정</option>
+              <option value="pending">발표대기</option>
+              <option value="passed">합격(확정)</option>
+              <option value="failed">미응시/보류</option>
+            </select>
+          </div>
+        </div>
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:0%"></div></div>
+          <span class="overall-pct">0%</span>
+        </div>
+        <div class="tracks-grid">
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📘 책 (기본서)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill " style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="교재명 입력 (예: 해커스 기본서)" value="시대에듀 핵심이론+1200제"
+          onchange="updateTrackField('acct', 'book', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('acct', 'book', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('acct', 'book', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('acct', 'book', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('acct', 'book', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">📝 요약본 (직접 정리)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill summary" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="요약본명 입력 (예: 핵심정리 노트)" value="직접 정리 요약본"
+          onchange="updateTrackField('acct', 'summary', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('acct', 'summary', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="0" title="전체 목표 분량"
+            onchange="updateTrackField('acct', 'summary', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('acct', 'summary', 'unit', this.value)">
+            <option value="p" selected>p</option>
+            <option value="회" >회</option>
+            <option value="문제" >문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('acct', 'summary', 10)">+10</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+          
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">✍️ 문제풀이 (기출·연습)</span>
+          <span class="track-pct">0%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill practice" style="width:0%"></div></div>
+        <input class="material-input" type="text" placeholder="문제집/기출 입력 (예: 기출 10회분)" value="기출 1200제 문제풀이"
+          onchange="updateTrackField('acct', 'practice', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="0" title="완료 분량"
+            onchange="updateTrackField('acct', 'practice', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="1200" title="전체 목표 분량"
+            onchange="updateTrackField('acct', 'practice', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('acct', 'practice', 'unit', this.value)">
+            <option value="p" >p</option>
+            <option value="회" >회</option>
+            <option value="문제" selected>문제</option>
+            <option value="강" >강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('acct', 'practice', 20)">+20</button>
+        </div>
+        <div class="last-log">목표 분량을 입력하세요</div>
+      </div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal-box">
+    <div class="modal-title">백업 JSON 불러오기</div>
+    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요.</div>
+    <textarea class="modal-textarea" id="import-textarea" placeholder='[{"id":"linux", ...}]'></textarea>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeImportModal()">취소</button>
+      <button class="btn-primary" onclick="applyImport()">반영하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.addEventListener('error', function(ev) {
+  const b = document.getElementById('err-banner');
+  if (b) {
+    b.classList.add('show');
+    b.textContent = '스크립트 오류: ' + ev.message + ' (' + ev.lineno + '행)';
+  }
+});
+
+(function() {
+  const STORAGE_KEY = 'cert_roadmap_2027_v5';
+  const BASE_SCORE = 5.5;
+  const TARGET_SCORE = 10.0;
+  const MAX_SCALE = 12.0;
+
+  const DEFAULT_EXAMS = [
+    {
+      id: 'linux', name: '리눅스마스터 2차', pts: 0.5,
+      apply: '응시 완료', examDate: '2026-12-31', examLabel: '12/31(목) 발표',
+      status: 'pending', url: 'https://www.ihd.or.kr', siteName: 'KAIT 자격검정',
+      tracks: {
+        book: { title: '핵심 이론서', done: 100, total: 100, unit: 'p', updated: '응시완료' },
+        summary: { title: '개인 요약본', done: 100, total: 100, unit: 'p', updated: '응시완료' },
+        practice: { title: '기출문제 은행', done: 10, total: 10, unit: '회', updated: '응시완료' }
+      }
+    },
+    {
+      id: 'credit', name: '신용분석사 1차', pts: 1.5,
+      apply: '1.12(화)~1.19(화)', examDate: '2027-02-20', examLabel: '2/20(토) 시험',
+      status: 'planned', url: 'https://www.kbi.or.kr', siteName: '한국금융연수원',
+      tracks: {
+        book: { title: '', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '직접 정리 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출·연습문제', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'sqld', name: 'SQLD 1차', pts: 0.5,
+      apply: '2.1(월)~2.5(금)', examDate: '2027-03-13', examLabel: '3/13(토) 시험',
+      status: 'planned', url: 'https://www.dataq.or.kr', siteName: '데이터자격검정',
+      tracks: {
+        book: { title: '이패스코리아 SQLD (2026)', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '오답·핵심 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출·모의고사', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'deriv', name: '파생상품투자권유자문인력', pts: 1.0,
+      apply: '2.22(월)~2.26(금)', examDate: '2027-03-28', examLabel: '3/28(일) 시험',
+      status: 'planned', url: 'https://license.kofia.or.kr', siteName: '금융투자협회',
+      tracks: {
+        book: { title: '해커스 파생상품 (2026)', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '직접 정리 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출·예상문제', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'agency', name: '생명보험대리점 (537회)', pts: 0.0,
+      apply: '보험연수원 개인접수', examDate: '2027-04-24', examLabel: '4/24(토) 시험',
+      status: 'planned', url: 'https://is.in.or.kr', siteName: '보험연수원',
+      tracks: {
+        book: { title: '', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '핵심 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출문제', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'var', name: '변액보험 판매자격', pts: 1.0,
+      apply: '생보협회 개인접수', examDate: '2027-05-15', examLabel: '5월 중 (IBT)',
+      status: 'planned', url: 'https://exam.insure.or.kr', siteName: '생명보험협회',
+      tracks: {
+        book: { title: '', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '핵심 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출문제', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'fund', name: '펀드투자권유자문인력', pts: 1.0,
+      apply: '4.19(월)~4.23(금)', examDate: '2027-05-30', examLabel: '5/30(일) 시험',
+      status: 'planned', url: 'https://license.kofia.or.kr', siteName: '금융투자협회',
+      tracks: {
+        book: { title: '패스코드 펀드 (2026)', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '직접 정리 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출·예상문제', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    },
+    {
+      id: 'acct', name: '회계관리 1급 4차', pts: 0.5,
+      apply: '6.1(화)~6.8(화)', examDate: '2027-06-26', examLabel: '6/26(토) 시험',
+      status: 'planned', url: 'https://www.samilexam.com', siteName: '삼일회계법인',
+      tracks: {
+        book: { title: '시대에듀 핵심이론+1200제', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: '직접 정리 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: '기출 1200제 문제풀이', done: 0, total: 1200, unit: '문제', updated: '' }
+      }
+    }
+  ];
+
+  const CALENDAR_EVENTS = [
+    { date: '2026-12-31', title: '리눅스마스터 2차 합격 발표', type: 'exam' },
+    { date: '2027-01-12', title: '[접수시작] 신용분석사 1차 (~1/19)', type: 'apply' },
+    { date: '2027-01-19', title: '[접수마감] 신용분석사 1차', type: 'apply' },
+    { date: '2027-02-01', title: '[접수시작] SQLD 1차 (~2/5)', type: 'apply' },
+    { date: '2027-02-05', title: '[접수마감] SQLD 1차', type: 'apply' },
+    { date: '2027-02-20', title: '[시험] 신용분석사 1차 (+1.5점)', type: 'exam' },
+    { date: '2027-02-22', title: '[접수시작] 파생상품 1차 (~2/26)', type: 'apply' },
+    { date: '2027-02-26', title: '[접수마감] 파생상품 1차', type: 'apply' },
+    { date: '2027-03-13', title: '[시험] SQLD 1차 (+0.5점)', type: 'exam' },
+    { date: '2027-03-28', title: '[시험] 파생상품 1차 (+1.0점)', type: 'exam' },
+    { date: '2027-04-19', title: '[접수시작] 펀드 2차 (~4/23)', type: 'apply' },
+    { date: '2027-04-23', title: '[접수마감] 펀드 2차', type: 'apply' },
+    { date: '2027-04-24', title: '[시험] 생명보험대리점 537회', type: 'exam' },
+    { date: '2027-04-30', title: '생보대리점 합격증 출력 → 사내등록', type: 'exam' },
+    { date: '2027-05-30', title: '[시험] 펀드 2차 (+1.0점)', type: 'exam' },
+    { date: '2027-06-01', title: '[접수시작] 회계관리 1급 4차 (~6/8)', type: 'apply' },
+    { date: '2027-06-08', title: '[접수마감] 회계관리 1급 4차', type: 'apply' },
+    { date: '2027-06-26', title: '[시험] 회계관리 1급 4차 (+0.5점)', type: 'exam' }
+  ];
+
+  const DDAY_EVENTS = [
+    { date: '2026-12-31', title: '리눅스마스터 2차 합격 발표', type: 'exam', sub: '합격 시 확정 6.0점' },
+    { date: '2027-01-12', title: '[접수] 신용분석사 1차 시작', type: 'apply', sub: '1.12(화) ~ 1.19(화)' },
+    { date: '2027-02-01', title: '[접수] SQLD 1차 시작', type: 'apply', sub: '2.1(월) ~ 2.5(금)' },
+    { date: '2027-02-20', title: '[시험] 신용분석사 1차 (+1.5점)', type: 'exam', sub: '2027.02.20(토)' },
+    { date: '2027-02-22', title: '[접수] 파생상품 1차 시작', type: 'apply', sub: '2.22(월) ~ 2.26(금)' },
+    { date: '2027-03-13', title: '[시험] SQLD 1차 (+0.5점)', type: 'exam', sub: '2027.03.13(토)' },
+    { date: '2027-03-28', title: '[시험] 파생상품 1차 (+1.0점)', type: 'exam', sub: '2027.03.28(일)' },
+    { date: '2027-04-19', title: '[접수] 펀드 2차 시작', type: 'apply', sub: '4.19(월) ~ 4.23(금)' },
+    { date: '2027-04-24', title: '[시험] 생명보험대리점 537회', type: 'exam', sub: '변액 선행자격 (4/30 합격증)' },
+    { date: '2027-05-30', title: '[시험] 펀드 2차 (+1.0점)', type: 'exam', sub: '2027.05.30(일)' },
+    { date: '2027-06-01', title: '[접수] 회계관리 1급 4차 시작', type: 'apply', sub: '6.1(화) ~ 6.8(화)' },
+    { date: '2027-06-26', title: '[시험] 회계관리 1급 4차 (+0.5점)', type: 'exam', sub: '2027.06.26(토)' }
+  ];
+
+  function loadInitialExams() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].tracks) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+  }
+
+  let exams = loadInitialExams();
+  let calYear = 2027;
+  let calMonth = 0;
+
+  function todayLabel() {
+    const d = new Date();
+    return `${d.getMonth()+1}/${d.getDate()} 기록`;
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(exams)); } catch (e) {}
+    render();
+  }
+
+  window.resetData = function() {
+    if (confirm('모든 시험 상태와 입력한 교재·학습 진도를 초기값으로 되돌리시겠습니까?')) {
+      exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+      save();
+    }
+  };
+
+  window.exportBackup = function() {
+    navigator.clipboard.writeText(JSON.stringify(exams, null, 2)).then(() => {
+      alert('현재 학습 진도 및 점수 데이터가 클립보드에 복사되었습니다.');
+    }).catch(() => {
+      prompt('아래 JSON을 복사해 주세요:', JSON.stringify(exams));
+    });
+  };
+
+  window.openImportModal = function() {
+    document.getElementById('import-textarea').value = '';
+    document.getElementById('import-modal').classList.add('open');
+  };
+
+  window.closeImportModal = function() {
+    document.getElementById('import-modal').classList.remove('open');
+  };
+
+  window.applyImport = function() {
+    const raw = document.getElementById('import-textarea').value.trim();
+    if (!raw) { alert('JSON 내용을 붙여넣어 주세요.'); return; }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].id || !parsed[0].tracks) {
+        throw new Error('Invalid schema');
+      }
+      exams = parsed;
+      save();
+      closeImportModal();
+      alert('데이터를 성공적으로 불러왔습니다.');
+    } catch (e) {
+      alert('올바른 백업 JSON 형식이 아닙니다.');
+    }
+  };
+
+  window.updateStatus = function(id, newStatus) {
+    const item = exams.find(e => e.id === id);
+    if (item) { item.status = newStatus; save(); }
+  };
+
+  window.updateTrackField = function(id, trackKey, field, value) {
+    const item = exams.find(e => e.id === id);
+    if (!item) return;
+    const t = item.tracks[trackKey];
+    if (field === 'title' || field === 'unit') {
+      t[field] = value;
+    } else {
+      const num = Math.max(0, Number(value) || 0);
+      t[field] = num;
+      if (field === 'done' && t.total > 0 && t.done > t.total) t.done = t.total;
+      t.updated = todayLabel();
+    }
+    save();
+  };
+
+  window.quickAddDone = function(id, trackKey, delta) {
+    const item = exams.find(e => e.id === id);
+    if (!item) return;
+    const t = item.tracks[trackKey];
+    t.done = Math.max(0, (Number(t.done) || 0) + delta);
+    if (t.total > 0 && t.done > t.total) t.done = t.total;
+    t.updated = todayLabel();
+    save();
+  };
+
+  function calcTrackPct(t) {
+    if (!t || !t.total || t.total <= 0) return 0;
+    return Math.min(100, Math.round((t.done / t.total) * 100));
+  }
+
+  function calcExamStudyPct(exam) {
+    const keys = ['book', 'summary', 'practice'];
+    const configured = keys.filter(k => exam.tracks[k].total > 0);
+    if (configured.length === 0) return 0;
+    const sum = configured.reduce((acc, k) => acc + calcTrackPct(exam.tracks[k]), 0);
+    return Math.round(sum / configured.length);
+  }
+
+  window.changeMonth = function(delta) {
+    calMonth += delta;
+    if (calMonth < 0) { calMonth = 11; calYear--; }
+    if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  };
+
+  function calcDday(dateStr) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = new Date(dateStr + 'T00:00:00');
+    const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
+    if (diff === 0) return 'D-Day';
+    if (diff > 0) return `D-${diff}`;
+    return `D+${Math.abs(diff)}`;
+  }
+
+  function renderCalendar() {
+    document.getElementById('cal-month-label').textContent = `${calYear}년 ${calMonth + 1}월`;
+    const grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+
+    ['일', '월', '화', '수', '목', '금', '토'].forEach(d => {
+      const el = document.createElement('div');
+      el.className = 'cal-dow';
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
+    for (let i = firstDay - 1; i >= 0; i--) {
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell other-month';
+      cell.innerHTML = `<span class="cal-num">${prevMonthDays - i}</span>`;
+      grid.appendChild(cell);
+    }
+
+    const monthEvents = [];
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+      const evs = CALENDAR_EVENTS.filter(e => e.date === dateStr);
+      evs.forEach(ev => monthEvents.push({ day, ...ev }));
+
+      const cell = document.createElement('div');
+      let cls = 'cal-cell';
+      if (dateStr === todayStr) cls += ' today';
+      const hasApply = evs.some(e => e.type === 'apply');
+      const hasExam = evs.some(e => e.type === 'exam');
+      if (hasApply && hasExam) cls += ' has-both';
+      else if (hasApply) cls += ' has-apply';
+      else if (hasExam) cls += ' has-exam';
+
+      cell.className = cls;
+      if (evs.length > 0) cell.title = evs.map(e => e.title).join(' / ');
+
+      let dotsHtml = '';
+      if (hasApply || hasExam) {
+        dotsHtml = '<div class="cal-dots">';
+        if (hasApply) dotsHtml += '<span class="c-dot apply"></span>';
+        if (hasExam) dotsHtml += '<span class="c-dot exam"></span>';
+        dotsHtml += '</div>';
+      }
+      cell.innerHTML = `<span class="cal-num">${day}</span>${dotsHtml}`;
+      grid.appendChild(cell);
+    }
+
+    const rem = (firstDay + daysInMonth) % 7 === 0 ? 0 : 7 - ((firstDay + daysInMonth) % 7);
+    for (let i = 1; i <= rem; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell other-month';
+      cell.innerHTML = `<span class="cal-num">${i}</span>`;
+      grid.appendChild(cell);
+    }
+
+    const evBox = document.getElementById('cal-month-events');
+    if (monthEvents.length === 0) {
+      evBox.innerHTML = '<div style="color:var(--muted); text-align:center;">이 달에는 등록된 접수·시험 일정이 없습니다.</div>';
+    } else {
+      evBox.innerHTML = monthEvents.map(ev =>
+        `<div class="cal-ev-line"><span class="cal-tag ${ev.type}">${ev.day}일</span><span>${ev.title}</span></div>`
+      ).join('');
+    }
+  }
+
+  function renderTrackHTML(examId, trackKey, label, placeholder, barClass) {
+    const exam = exams.find(e => e.id === examId);
+    const t = exam.tracks[trackKey];
+    const pct = calcTrackPct(t);
+    const step = t.unit === 'p' ? 10 : (t.unit === '문제' ? 20 : 1);
+    const safeTitle = String(t.title || '').replace(/"/g, '&quot;');
+
+    return `
+      <div class="track-box">
+        <div class="track-head">
+          <span class="track-name">${label}</span>
+          <span class="track-pct">${pct}%</span>
+        </div>
+        <div class="track-bar"><div class="track-bar-fill ${barClass}" style="width:${pct}%"></div></div>
+        <input class="material-input" type="text" placeholder="${placeholder}" value="${safeTitle}"
+          onchange="updateTrackField('${examId}', '${trackKey}', 'title', this.value)">
+        <div class="num-row">
+          <input class="num-input" type="number" min="0" value="${t.done}" title="완료 분량"
+            onchange="updateTrackField('${examId}', '${trackKey}', 'done', this.value)">
+          <span>/</span>
+          <input class="num-input" type="number" min="0" value="${t.total}" title="전체 목표 분량"
+            onchange="updateTrackField('${examId}', '${trackKey}', 'total', this.value)">
+          <select class="unit-select" onchange="updateTrackField('${examId}', '${trackKey}', 'unit', this.value)">
+            <option value="p" ${t.unit === 'p' ? 'selected' : ''}>p</option>
+            <option value="회" ${t.unit === '회' ? 'selected' : ''}>회</option>
+            <option value="문제" ${t.unit === '문제' ? 'selected' : ''}>문제</option>
+            <option value="강" ${t.unit === '강' ? 'selected' : ''}>강</option>
+          </select>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('${examId}', '${trackKey}', ${step})">+${step}</button>
+        </div>
+        <div class="last-log">${t.updated ? '최근: ' + t.updated : '목표 분량을 입력하세요'}</div>
+      </div>
+    `;
+  }
+
+  function render() {
+    let confirmed = BASE_SCORE;
+    let pending = 0;
+    let activeExamsCount = 0;
+    let studyPctSum = 0;
+
+    exams.forEach(e => {
+      if (e.status === 'passed') confirmed += e.pts;
+      else if (e.status === 'pending') pending += e.pts;
+
+      if (e.status !== 'failed') {
+        const sp = calcExamStudyPct(e);
+        if (sp > 0 || ['book','summary','practice'].some(k => e.tracks[k].total > 0)) {
+          activeExamsCount++;
+          studyPctSum += sp;
+        }
+      }
+    });
+
+    const remain = Math.max(0, TARGET_SCORE - confirmed);
+    const pct = Math.min(100, Math.round((confirmed / TARGET_SCORE) * 100));
+    const studyAvg = activeExamsCount > 0 ? Math.round(studyPctSum / activeExamsCount) : 0;
+
+    document.getElementById('kpi-confirmed').textContent = confirmed.toFixed(1) + '점';
+    document.getElementById('kpi-remain').textContent = remain === 0 ? '달성 완료!' : remain.toFixed(1) + '점';
+    document.getElementById('kpi-pending').textContent = '+' + pending.toFixed(1) + '점';
+    document.getElementById('kpi-study-avg').textContent = studyAvg + '%';
+    document.getElementById('kpi-study-sub').textContent = `목표 분량 입력된 ${activeExamsCount}개 자격증 평균`;
+    document.getElementById('progress-text').textContent = `${confirmed.toFixed(1)} / 10.0점 (${pct}%)`;
+
+    document.getElementById('bar-confirmed').style.width = Math.min(100, (confirmed / MAX_SCALE) * 100) + '%';
+    document.getElementById('bar-pending').style.width = Math.min(100 - (confirmed / MAX_SCALE) * 100, (pending / MAX_SCALE) * 100) + '%';
+
+    const container = document.getElementById('exam-cards-container');
+    container.innerHTML = '';
+    let runningTotal = BASE_SCORE;
+
+    exams.forEach(e => {
+      if (e.status !== 'failed') runningTotal += e.pts;
+      const overallPct = calcExamStudyPct(e);
+      const ptsText = e.pts > 0 ? `+${e.pts.toFixed(1)}점` : '선행필수(0점)';
+      const cumText = e.status === 'failed' ? '보류' : `누적 ${runningTotal.toFixed(1)}점`;
+
+      const card = document.createElement('div');
+      card.className = 'exam-card' + (e.status === 'passed' ? ' done' : (e.pts === 0 ? ' prereq' : ''));
+
+      card.innerHTML = `
+        <div class="exam-card-top">
+          <div class="exam-title-group">
+            <span class="exam-name">${e.name}</span>
+            <span class="pts-pill ${e.pts === 0 ? 'zero' : ''}">${ptsText}</span>
+            <a class="link-btn" href="${e.url}" target="_blank" rel="noopener noreferrer">🔗 ${e.siteName} 접수</a>
+          </div>
+          <div class="exam-meta">
+            <span>접수: <strong>${e.apply}</strong></span>
+            <span>시험: <strong>${e.examLabel}</strong></span>
+            <span style="color:var(--primary); font-weight:700;">${cumText}</span>
+            <select class="status-select" onchange="updateStatus('${e.id}', this.value)">
+              <option value="planned" ${e.status === 'planned' ? 'selected' : ''}>예정</option>
+              <option value="pending" ${e.status === 'pending' ? 'selected' : ''}>발표대기</option>
+              <option value="passed" ${e.status === 'passed' ? 'selected' : ''}>합격(확정)</option>
+              <option value="failed" ${e.status === 'failed' ? 'selected' : ''}>미응시/보류</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overall-study">
+          <span class="overall-label">종합 학습 진도율</span>
+          <div class="overall-bar-bg"><div class="overall-bar-fill" style="width:${overallPct}%"></div></div>
+          <span class="overall-pct">${overallPct}%</span>
+        </div>
+
+        <div class="tracks-grid">
+          ${renderTrackHTML(e.id, 'book', '📘 책 (기본서)', '교재명 입력 (예: 해커스 기본서)', '')}
+          ${renderTrackHTML(e.id, 'summary', '📝 요약본 (직접 정리)', '요약본명 입력 (예: 핵심정리 노트)', 'summary')}
+          ${renderTrackHTML(e.id, 'practice', '✍️ 문제풀이 (기출·연습)', '문제집/기출 입력 (예: 기출 10회분)', 'practice')}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const upcoming = DDAY_EVENTS.filter(ev => new Date(ev.date + 'T00:00:00') >= today).slice(0, 5);
+    const ddayWrap = document.getElementById('dday-list');
+    ddayWrap.innerHTML = '';
+
+    if (upcoming.length > 0) {
+      document.getElementById('kpi-next-title').textContent = upcoming[0].title.replace(/^\[.*?\]\s*/, '');
+      document.getElementById('kpi-next-dday').textContent = `${calcDday(upcoming[0].date)} (${upcoming[0].sub})`;
+    }
+
+    upcoming.forEach(ev => {
+      const div = document.createElement('div');
+      div.className = 'dday-item ' + (ev.type === 'apply' ? 'apply' : '');
+      div.innerHTML = `
+        <div class="dday-info">
+          <strong>${ev.title}</strong>
+          <span>${ev.sub}</span>
+        </div>
+        <div class="dday-badge">${calcDday(ev.date)}</div>
+      `;
+      ddayWrap.appendChild(div);
+    });
+
+    renderCalendar();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
