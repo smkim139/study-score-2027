@@ -1,3 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 자격점수 10점 달성 로드맵 대시보드</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #0055a5;
+    --primary-light: #e8f1fa;
+    --accent: #009688;
+    --accent-light: #e0f2f1;
+    --purple: #6366f1;
+    --purple-light: #eef2ff;
+    --warn: #d97706;
+    --warn-bg: #fef3c7;
+    --danger: #ef4444;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Malgun Gothic", sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+  .container { max-width: 1260px; margin: 0 auto; }
+
+  .err-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.85rem; }
+  .err-banner.show { display: block; }
+
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; }
+  h1 { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+  .subtitle { font-size: 0.86rem; color: var(--muted); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-outline { background: #fff; border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.2s; }
+  .btn-outline:hover { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
+  .btn-reset:hover { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+  .kpi-card { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
+  .kpi-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .kpi-value { font-size: 1.8rem; font-weight: 800; color: var(--text); }
+  .kpi-value.highlight { color: var(--primary); }
+  .kpi-value.success { color: var(--accent); }
+  .kpi-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  .progress-card { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 20px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 700; font-size: 0.95rem; }
+  .bar-bg { width: 100%; height: 22px; background: #e2e8f0; border-radius: 999px; overflow: hidden; display: flex; position: relative; }
+  .bar-confirmed { height: 100%; background: linear-gradient(90deg, #0055a5, #0077cc); transition: width 0.4s ease; }
+  .bar-pending { height: 100%; background: #93c5fd; transition: width 0.4s ease; }
+  .target-line { position: absolute; left: calc(10 / 12 * 100%); top: 0; bottom: 0; width: 2px; background: var(--danger); z-index: 2; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .main-grid { display: grid; grid-template-columns: 350px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 20px; }
+  .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cal-nav { display: flex; gap: 6px; align-items: center; }
+  .cal-btn { background: #f8fafc; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer; color: var(--text); }
+  .cal-btn:hover { background: var(--primary-light); color: var(--primary); }
+  .cal-month-label { font-weight: 800; font-size: 0.98rem; min-width: 95px; text-align: center; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-dow { font-size: 0.74rem; font-weight: 700; color: var(--muted); padding-bottom: 6px; }
+  .cal-dow:first-child { color: var(--danger); }
+  .cal-dow:last-child { color: var(--primary); }
+  .cal-cell { min-height: 42px; border-radius: 8px; padding: 4px 2px; font-size: 0.8rem; position: relative; border: 1px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; cursor: default; }
+  .cal-cell.other-month { color: #cbd5e1; }
+  .cal-cell.today { border-color: var(--primary); font-weight: 800; background: #f8fafc; }
+  .cal-cell.has-apply { background: #fffbeb; border-color: #fde68a; cursor: pointer; }
+  .cal-cell.has-exam { background: #eff6ff; border-color: #bfdbfe; cursor: pointer; }
+  .cal-cell.has-result { background: #f0fdf4; border-color: #bbf7d0; cursor: pointer; }
+  .cal-cell.has-both { background: linear-gradient(135deg, #fffbeb 50%, #eff6ff 50%); border-color: #93c5fd; cursor: pointer; }
+  .cal-cell.has-multi { background: linear-gradient(135deg, #eff6ff 50%, #f0fdf4 50%); border-color: #86efac; cursor: pointer; }
+  .cal-num { font-size: 0.78rem; line-height: 1.2; }
+  .cal-dots { display: flex; gap: 3px; margin-top: 4px; }
+  .c-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .c-dot.apply { background: var(--warn); }
+  .c-dot.exam { background: var(--primary); }
+  .c-dot.result { background: #059669; }
+  .cal-events-box { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 0.8rem; }
+  .cal-ev-line { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .cal-tag { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; white-space: nowrap; }
+  .cal-tag.apply { background: var(--warn-bg); color: var(--warn); }
+  .cal-tag.exam { background: var(--primary-light); color: var(--primary); }
+  .cal-tag.result { background: #dcfce7; color: #047857; }
+
+  .dday-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: #f8fafc; margin-bottom: 8px; border-left: 4px solid var(--primary); }
+  .dday-item.apply { border-left-color: var(--warn); background: #fffbeb; }
+  .dday-item.result { border-left-color: #059669; background: #f0fdf4; }
+  .dday-item.result .dday-badge { background: #dcfce7; color: #047857; }
+  .dday-info strong { display: block; font-size: 0.86rem; }
+  .dday-info span { font-size: 0.76rem; color: var(--muted); }
+  .dday-badge { font-weight: 800; font-size: 0.8rem; padding: 3px 9px; border-radius: 999px; background: var(--primary-light); color: var(--primary); white-space: nowrap; }
+  .dday-item.apply .dday-badge { background: #fef3c7; color: #b45309; }
+
+  .held-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .held-chip { font-size: 0.76rem; background: #f1f5f9; padding: 4px 10px; border-radius: 999px; color: #334155; font-weight: 600; }
+
+  .exam-card { border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #fff; transition: 0.2s; }
+  .exam-card.done { background: #f0fdf4; border-color: #bbf7d0; }
+  .exam-card.prereq { background: #f8fafc; }
+  .exam-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  .exam-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .exam-name { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+  .pts-pill { font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: var(--primary-light); color: var(--primary); }
+  .pts-pill.zero { background: #e2e8f0; color: #475569; }
+  .link-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: var(--primary); text-decoration: none; font-size: 0.74rem; font-weight: 700; }
+  .link-btn:hover { background: var(--primary); color: #fff; }
+  .exam-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+  select.status-select { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 700; background: #fff; cursor: pointer; }
+
+  .overall-study { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .overall-label { font-size: 0.8rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .overall-bar-bg { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .overall-bar-fill { height: 100%; background: linear-gradient(90deg, #009688, #10b981); transition: width 0.3s ease; }
+  .overall-pct { font-size: 0.85rem; font-weight: 800; color: var(--accent); min-width: 42px; text-align: right; }
+
+  .tracks-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 720px) { .tracks-grid { grid-template-columns: 1fr; } }
+
+  .track-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .track-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .track-name { font-size: 0.82rem; font-weight: 800; color: var(--text); }
+  .track-pct { font-size: 0.82rem; font-weight: 800; color: var(--primary); }
+  .track-bar { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+  .track-bar-fill { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+  .track-bar-fill.summary { background: var(--purple); }
+  .track-bar-fill.practice { background: var(--accent); }
+
+  .material-input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.78rem; margin-bottom: 6px; background: #fff; color: var(--text); }
+  .material-input:focus { outline: none; border-color: var(--primary); }
+
+  .num-row { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+  .num-input { width: 62px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; font-weight: 700; text-align: right; background: #fff; color: var(--text); }
+  .num-input:focus { outline: none; border-color: var(--primary); }
+  .unit-select { padding: 4px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.74rem; background: #fff; color: var(--muted); }
+  .quick-add { margin-left: auto; background: var(--primary-light); color: var(--primary); border: none; border-radius: 5px; padding: 3px 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+  .quick-add:hover { background: var(--primary); color: #fff; }
+  .rounds-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0; font-size: 0.73rem; }
+  .rounds-badge { font-weight: 800; color: #0f766e; background: #f0fdfa; border: 1px solid #99f6e4; padding: 2px 7px; border-radius: 999px; }
+  .round-add-btn { background: #0f766e; color: #fff; border: none; border-radius: 5px; padding: 3px 8px; font-size: 0.71rem; font-weight: 700; cursor: pointer; }
+  .round-add-btn:hover { background: #115e59; }
+  .round-reset-btn { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; font-size: 0.69rem; font-weight: 600; cursor: pointer; }
+  .round-reset-btn:hover { color: var(--danger); border-color: #fecaca; }
+  .last-log { font-size: 0.71rem; color: var(--muted); margin-top: 5px; text-align: right; }
+
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-box { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+  .modal-desc { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+  .modal-textarea { width: 100%; height: 180px; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 0.78rem; font-family: monospace; margin-bottom: 12px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .btn-primary { background: var(--primary); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="err-banner" id="err-banner"></div>
+
+  <header>
+    <div>
+      <h1>2027 자격점수 10점 달성 로드맵 & 학습 진도 대시보드</h1>
+      <div class="subtitle">GitHub Pages 배포용 · 같은 URL로 폰·태블릿 접속 시 각 기기 브라우저에 자동 저장되며 JSON으로 동기화할 수 있습니다.</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
+      <button class="btn-outline" onclick="exportBackup()">백업 JSON 복사</button>
+      <button class="btn-outline" onclick="openImportModal()">JSON 불러오기</button>
+      <button class="btn-outline btn-reset" onclick="resetData()">초기값 복원</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">현재 확정 점수</div>
+      <div class="kpi-value highlight" id="kpi-confirmed">5.5점</div>
+      <div class="kpi-sub">목표 10.0점까지 <strong id="kpi-remain">4.5점</strong> 남음</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">발표 대기 점수</div>
+      <div class="kpi-value" id="kpi-pending">+0.5점</div>
+      <div class="kpi-sub">리눅스마스터 2차 (12/31 발표)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">전체 학습 평균 진도율</div>
+      <div class="kpi-value success" id="kpi-study-avg">0%</div>
+      <div class="kpi-sub" id="kpi-study-sub">책 · 요약본 · 문제풀이 분량 기준</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">다음 핵심 일정</div>
+      <div class="kpi-value" style="font-size:1.15rem; padding-top:6px;" id="kpi-next-title">리눅스마스터 2차 합격·점수 발표 (+0.5점)</div>
+      <div class="kpi-sub" id="kpi-next-dday">D-16 (합격 시 확정 6.0점 (+0.5점))</div>
+    </div>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-header">
+      <span>목표 점수 달성률 (기준: 10.0점 / 최대 트랙: 11.5점)</span>
+      <span id="progress-text">5.5 / 10.0점 (55%)</span>
+    </div>
+    <div class="bar-bg">
+      <div class="bar-confirmed" id="bar-confirmed" style="width: 45.8%"></div>
+      <div class="bar-pending" id="bar-pending" style="width: 4.2%"></div>
+      <div class="target-line" title="목표 10.0점 선"></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#0055a5"></i>확정 점수</span>
+      <span><i class="dot" style="background:#93c5fd"></i>발표 대기</span>
+      <span><i class="dot" style="background:#d97706"></i>원서접수</span>
+      <span><i class="dot" style="background:#059669"></i>점수·합격 발표</span>
+      <span><i class="dot" style="background:#ef4444"></i>목표 기준선 (10.0점)</span>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <div>
+      <div class="panel">
+        <div class="cal-header">
+          <span style="font-weight:700; font-size:1.02rem;">시험 · 접수 달력</span>
+          <div class="cal-nav">
+            <button type="button" class="cal-btn" id="cal-prev-btn" onclick="changeMonth(-1)">◀</button>
+            <span class="cal-month-label" id="cal-month-label">2026년 12월</span>
+            <button type="button" class="cal-btn" id="cal-next-btn" onclick="changeMonth(1)">▶</button>
+            <button type="button" class="cal-btn" id="cal-today-btn" onclick="goToday()">Today</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-events-box" id="cal-month-events"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">다가오는 접수 · 시험 D-Day</div>
+        <div id="dday-list"></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-title">기확보 자격증 (5.5점)</div>
+        <div class="held-list">
+          <span class="held-chip">석사 (1.5)</span>
+          <span class="held-chip">정보처리기사 (1.0)</span>
+          <span class="held-chip">농협PC 1급 (1.0)</span>
+          <span class="held-chip">ADsP (0.5)</span>
+          <span class="held-chip">외환전문역 1종 (0.5)</span>
+          <span class="held-chip">은행 FP (0.5)</span>
+          <span class="held-chip">ARPS (0.5)</span>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div id="exam-cards-container"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal-box">
+    <div class="modal-title">백업 JSON 불러오기</div>
+    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요.</div>
+    <textarea class="modal-textarea" id="import-textarea" placeholder='{"exams":[...], "customExams":[...]}'></textarea>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeImportModal()">취소</button>
+      <button class="btn-primary" onclick="applyImport()">반영하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="add-exam-modal">
+  <div class="modal-box">
+    <div class="modal-title">새 시험 직접 추가</div>
+    <div class="modal-desc">
+      원하는 시험을 직접 입력해 로드맵 카드·달력·D-Day·점수 계산에 추가할 수 있습니다.
+    </div>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px; font-size:0.84rem;">
+      <div>
+        <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">시험명 *</label>
+        <input type="text" id="custom-exam-name" class="material-input" style="margin-bottom:0;" placeholder="예: 농협개인여신전문역 / 여신심사역 / 투자자산운용사">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">배점 (점)</label>
+          <input type="number" step="0.5" min="0" id="custom-exam-pts" class="material-input" style="margin-bottom:0;" value="0.5">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">시험일 (YYYY-MM-DD)</label>
+          <input type="date" id="custom-exam-date" class="material-input" style="margin-bottom:0;" value="2027-05-15">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">접수 기간/안내</label>
+          <input type="text" id="custom-exam-apply" class="material-input" style="margin-bottom:0;" placeholder="예: 4.1(목)~4.8(목) 또는 홈페이지 접수">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">시험일 표기</label>
+          <input type="text" id="custom-exam-label" class="material-input" style="margin-bottom:0;" placeholder="예: 5/15(토) 시험">
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">접수처 이름</label>
+          <input type="text" id="custom-exam-site" class="material-input" style="margin-bottom:0;" placeholder="예: 금융투자협회" value="시험 안내">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.76rem; color:var(--muted); margin-bottom:4px;">접수 링크 URL (선택)</label>
+          <input type="url" id="custom-exam-url" class="material-input" style="margin-bottom:0;" placeholder="https://...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeAddExamModal()">취소</button>
+      <button class="btn-primary" onclick="addCustomExam()">추가하기</button>
+    </div>
+  </div>
+</div>
+
 <script>
 window.addEventListener('error', function(ev) {
   const b = document.getElementById('err-banner');
@@ -8,7 +331,7 @@ window.addEventListener('error', function(ev) {
 });
 
 (function() {
-  const STORAGE_KEY = 'cert_roadmap_2027_v6';
+  const STORAGE_KEY = 'cert_roadmap_2027_v7';
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -153,46 +476,132 @@ window.addEventListener('error', function(ev) {
     };
   }
 
-  function loadInitialExams() {
+  function loadInitialState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].tracks) {
-          return parsed;
+          return { exams: parsed, customExams: [] };
+        }
+        if (parsed && Array.isArray(parsed.exams)) {
+          return {
+            exams: parsed.exams,
+            customExams: Array.isArray(parsed.customExams) ? parsed.customExams : []
+          };
         }
       }
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+    return {
+      exams: JSON.parse(JSON.stringify(DEFAULT_EXAMS)),
+      customExams: []
+    };
   }
 
-  let exams = loadInitialExams();
+  const initialState = loadInitialState();
+  let exams = initialState.exams;
   const initialToday = getTodayParts();
   let calYear = initialToday.year;
   let calMonth = initialToday.month;
 
+  let customExams = (initialState && Array.isArray(initialState.customExams)) ? initialState.customExams : [];
+
+  function getActiveExams() {
+    const copy = JSON.parse(JSON.stringify(exams));
+    if (Array.isArray(customExams) && customExams.length > 0) {
+      customExams.forEach(ce => {
+        copy.push(Object.assign({ isCustom: true }, ce));
+      });
+    }
+    return copy;
+  }
+
+  function findExamById(id) {
+    const baseFound = exams.find(e => e.id === id);
+    if (baseFound) return baseFound;
+    return customExams.find(e => e.id === id);
+  }
+
+  window.openAddExamModal = function() {
+    document.getElementById('custom-exam-name').value = '';
+    document.getElementById('custom-exam-pts').value = '0.5';
+    document.getElementById('custom-exam-date').value = '2027-05-15';
+    document.getElementById('custom-exam-apply').value = '';
+    document.getElementById('custom-exam-label').value = '';
+    document.getElementById('custom-exam-site').value = '시험 안내';
+    document.getElementById('custom-exam-url').value = '';
+    document.getElementById('add-exam-modal').classList.add('open');
+  };
+
+  window.closeAddExamModal = function() {
+    document.getElementById('add-exam-modal').classList.remove('open');
+  };
+
+  window.addCustomExam = function() {
+    const name = document.getElementById('custom-exam-name').value.trim();
+    if (!name) { alert('시험명을 입력해 주세요.'); return; }
+    const pts = Math.max(0, Number(document.getElementById('custom-exam-pts').value) || 0);
+    const examDate = document.getElementById('custom-exam-date').value || '2027-05-15';
+    const apply = document.getElementById('custom-exam-apply').value.trim() || '별도 접수 확인';
+    const examLabel = document.getElementById('custom-exam-label').value.trim() || (examDate + ' 시험');
+    const siteName = document.getElementById('custom-exam-site').value.trim() || '시험 안내';
+    const rawUrl = document.getElementById('custom-exam-url').value.trim();
+    const url = (rawUrl && /^https?:\/\//i.test(rawUrl)) ? rawUrl : '#';
+
+    const newExam = {
+      id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      isCustom: true,
+      name,
+      pts,
+      apply,
+      examDate,
+      examLabel,
+      status: 'planned',
+      url,
+      siteName,
+      tracks: {
+        book: { title: name + ' 기본서', done: 0, total: 0, unit: 'p', updated: '' },
+        summary: { title: name + ' 요약본', done: 0, total: 0, unit: 'p', updated: '' },
+        practice: { title: name + ' 기출·연습', done: 0, total: 0, unit: '회', updated: '' }
+      }
+    };
+    customExams.push(newExam);
+    save();
+    closeAddExamModal();
+  };
+
+  window.deleteCustomExam = function(id) {
+    if (!confirm('직접 추가한 이 시험을 삭제하시겠습니까?')) return;
+    customExams = customExams.filter(e => e.id !== id);
+    save();
+  };
+
   function todayLabel() {
     const t = getTodayParts();
-    return `${t.month + 1}/${t.date} 기록`;
+    return `${t.month+1}/${t.date} 기록`;
   }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(exams)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams }));
+    } catch (e) {}
     render();
   }
 
   window.resetData = function() {
     if (confirm('모든 시험 상태와 입력한 교재·학습 진도를 초기값으로 되돌리시겠습니까?')) {
       exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+      customExams = [];
       save();
     }
   };
 
   window.exportBackup = function() {
-    navigator.clipboard.writeText(JSON.stringify(exams, null, 2)).then(() => {
+    const payload = JSON.stringify({ exams, customExams }, null, 2);
+    navigator.clipboard.writeText(payload).then(() => {
       alert('현재 학습 진도 및 점수 데이터가 클립보드에 복사되었습니다.');
     }).catch(() => {
-      prompt('아래 JSON을 복사해 주세요:', JSON.stringify(exams));
+      prompt('아래 JSON을 복사해 주세요:', payload);
     });
   };
 
@@ -210,10 +619,14 @@ window.addEventListener('error', function(ev) {
     if (!raw) { alert('JSON 내용을 붙여넣어 주세요.'); return; }
     try {
       const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].id || !parsed[0].tracks) {
+      if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].id && parsed[0].tracks) {
+        exams = parsed;
+      } else if (parsed && Array.isArray(parsed.exams) && parsed.exams.length > 0) {
+        exams = parsed.exams;
+        if (Array.isArray(parsed.customExams)) customExams = parsed.customExams;
+      } else {
         throw new Error('Invalid schema');
       }
-      exams = parsed;
       save();
       closeImportModal();
       alert('데이터를 성공적으로 불러왔습니다.');
@@ -223,15 +636,12 @@ window.addEventListener('error', function(ev) {
   };
 
   window.updateStatus = function(id, newStatus) {
-    const item = exams.find(e => e.id === id);
-    if (item) {
-      item.status = newStatus;
-      save();
-    }
+    const item = findExamById(id);
+    if (item) { item.status = newStatus; save(); }
   };
 
   window.updateTrackField = function(id, trackKey, field, value) {
-    const item = exams.find(e => e.id === id);
+    const item = findExamById(id);
     if (!item) return;
     const t = item.tracks[trackKey];
     if (field === 'title' || field === 'unit') {
@@ -246,12 +656,35 @@ window.addEventListener('error', function(ev) {
   };
 
   window.quickAddDone = function(id, trackKey, delta) {
-    const item = exams.find(e => e.id === id);
+    const item = findExamById(id);
     if (!item) return;
     const t = item.tracks[trackKey];
     t.done = Math.max(0, (Number(t.done) || 0) + delta);
-    if (t.total > 0 && t.done > t.total) t.done = t.total;
+    if (t.total > 0 && t.done > t.total) {
+      t.rounds = (Number(t.rounds) || 0) + 1;
+      t.done = t.total;
+    }
     t.updated = todayLabel();
+    save();
+  };
+
+  window.addStudyRound = function(id, trackKey) {
+    const item = findExamById(id);
+    if (!item) return;
+    const t = item.tracks[trackKey];
+    t.rounds = (Number(t.rounds) || 0) + 1;
+    t.done = 0;
+    t.updated = todayLabel() + ` (${t.rounds}회독 완료)`;
+    save();
+  };
+
+  window.adjustStudyRound = function(id, trackKey, delta) {
+    const item = findExamById(id);
+    if (!item) return;
+    const t = item.tracks[trackKey];
+    const nextRounds = Math.max(0, (Number(t.rounds) || 0) + delta);
+    t.rounds = nextRounds;
+    t.updated = todayLabel() + (nextRounds > 0 ? ` (${nextRounds}회독)` : ' (회독 초기화)');
     save();
   };
 
@@ -260,11 +693,19 @@ window.addEventListener('error', function(ev) {
     return Math.min(100, Math.round((t.done / t.total) * 100));
   }
 
+  function calcTrackEffectivePct(t) {
+    const basePct = calcTrackPct(t);
+    const rounds = Number(t && t.rounds) || 0;
+    if (rounds > 0 && (!t.total || t.total <= 0)) return 100;
+    if (rounds > 0 && t.done === 0 && basePct === 0) return 100;
+    return basePct;
+  }
+
   function calcExamStudyPct(exam) {
     const keys = ['book', 'summary', 'practice'];
-    const configured = keys.filter(k => exam.tracks[k].total > 0);
+    const configured = keys.filter(k => exam.tracks[k].total > 0 || (Number(exam.tracks[k].rounds) || 0) > 0);
     if (configured.length === 0) return 0;
-    const sum = configured.reduce((acc, k) => acc + calcTrackPct(exam.tracks[k]), 0);
+    const sum = configured.reduce((acc, k) => acc + calcTrackEffectivePct(exam.tracks[k]), 0);
     return Math.round(sum / configured.length);
   }
 
@@ -275,18 +716,25 @@ window.addEventListener('error', function(ev) {
     renderCalendar();
   };
 
+  window.goToday = function() {
+    const t = getTodayParts();
+    calYear = t.year;
+    calMonth = t.month;
+    renderCalendar();
+  };
+
   function calcDday(dateStr) {
-    const todayMidnight = getTodayParts().midnight;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
     const parts = dateStr.split('-');
     const target = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    const diff = Math.round((target - todayMidnight) / (1000 * 60 * 60 * 24));
+    const diff = Math.round((target - today) / (1000 * 60 * 60 * 24));
     if (diff === 0) return 'D-Day';
     if (diff > 0) return `D-${diff}`;
     return `D+${Math.abs(diff)}`;
   }
 
   function renderCalendar() {
-    const t = getTodayParts();
     document.getElementById('cal-month-label').textContent = `${calYear}년 ${calMonth + 1}월`;
     const grid = document.getElementById('cal-grid');
     grid.innerHTML = '';
@@ -302,6 +750,9 @@ window.addEventListener('error', function(ev) {
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
     const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
 
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+
     for (let i = firstDay - 1; i >= 0; i--) {
       const cell = document.createElement('div');
       cell.className = 'cal-cell other-month';
@@ -312,12 +763,20 @@ window.addEventListener('error', function(ev) {
     const monthEvents = [];
     for (let day = 1; day <= daysInMonth; day++) {
       const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-      const evs = CALENDAR_EVENTS.filter(e => e.date === dateStr);
+      const dynamicEvents = [];
+      if (Array.isArray(customExams)) {
+        customExams.forEach(ce => {
+          if (ce && ce.examDate) {
+            dynamicEvents.push({ date: ce.examDate, title: `[시험] ${ce.name} (+${Number(ce.pts || 0).toFixed(1)}점)`, type: 'exam' });
+          }
+        });
+      }
+      const evs = CALENDAR_EVENTS.concat(dynamicEvents).filter(e => e.date === dateStr);
       evs.forEach(ev => monthEvents.push({ day, ...ev }));
 
       const cell = document.createElement('div');
       let cls = 'cal-cell';
-      if (dateStr === t.str) cls += ' today';
+      if (dateStr === todayStr) cls += ' today';
       const hasApply = evs.some(e => e.type === 'apply');
       const hasExam = evs.some(e => e.type === 'exam');
       const hasResult = evs.some(e => e.type === 'result');
@@ -361,11 +820,12 @@ window.addEventListener('error', function(ev) {
   }
 
   function renderTrackHTML(examId, trackKey, label, placeholder, barClass) {
-    const exam = exams.find(e => e.id === examId);
+    const exam = findExamById(examId);
     const t = exam.tracks[trackKey];
     const pct = calcTrackPct(t);
     const step = t.unit === 'p' ? 10 : (t.unit === '문제' ? 20 : 1);
     const safeTitle = String(t.title || '').replace(/"/g, '&quot;');
+    const rounds = Number(t.rounds) || 0;
 
     return `
       <div class="track-box">
@@ -388,7 +848,14 @@ window.addEventListener('error', function(ev) {
             <option value="문제" ${t.unit === '문제' ? 'selected' : ''}>문제</option>
             <option value="강" ${t.unit === '강' ? 'selected' : ''}>강</option>
           </select>
-          <button type="button" class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('${examId}', '${trackKey}', ${step})">+${step}</button>
+          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('${examId}', '${trackKey}', ${step})">+${step}</button>
+        </div>
+        <div class="rounds-row">
+          <span class="rounds-badge">${rounds}회독 완료</span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            ${rounds > 0 ? `<button type="button" class="round-reset-btn" title="회독 수 -1" onclick="adjustStudyRound('${examId}', '${trackKey}', -1)">-1</button>` : ''}
+            <button type="button" class="round-add-btn" title="현재 분량 1회독 완료로 기록하고 새 회독 시작" onclick="addStudyRound('${examId}', '${trackKey}')">+1회독</button>
+          </div>
         </div>
         <div class="last-log">${t.updated ? '최근: ' + t.updated : '목표 분량을 입력하세요'}</div>
       </div>
@@ -396,18 +863,20 @@ window.addEventListener('error', function(ev) {
   }
 
   function render() {
+    const activeList = getActiveExams();
+
     let confirmed = BASE_SCORE;
     let pending = 0;
     let activeExamsCount = 0;
     let studyPctSum = 0;
 
-    exams.forEach(e => {
+    activeList.forEach(e => {
       if (e.status === 'passed') confirmed += e.pts;
       else if (e.status === 'pending') pending += e.pts;
 
       if (e.status !== 'failed') {
         const sp = calcExamStudyPct(e);
-        if (sp > 0 || ['book','summary','practice'].some(k => e.tracks[k].total > 0)) {
+        if (sp > 0 || ['book','summary','practice'].some(k => e.tracks[k].total > 0 || (Number(e.tracks[k].rounds) || 0) > 0)) {
           activeExamsCount++;
           studyPctSum += sp;
         }
@@ -422,7 +891,15 @@ window.addEventListener('error', function(ev) {
     document.getElementById('kpi-remain').textContent = remain === 0 ? '달성 완료!' : remain.toFixed(1) + '점';
     document.getElementById('kpi-pending').textContent = '+' + pending.toFixed(1) + '점';
     document.getElementById('kpi-study-avg').textContent = studyAvg + '%';
-    document.getElementById('kpi-study-sub').textContent = `목표 분량 입력된 ${activeExamsCount}개 자격증 평균`;
+    let totalRounds = 0;
+    activeList.forEach(e => {
+      if (e.status !== 'failed') {
+        ['book','summary','practice'].forEach(k => {
+          totalRounds += Number(e.tracks[k] && e.tracks[k].rounds) || 0;
+        });
+      }
+    });
+    document.getElementById('kpi-study-sub').textContent = `학습 중인 ${activeExamsCount}개 자격증 평균 · 누적 ${totalRounds}회독`;
     document.getElementById('progress-text').textContent = `${confirmed.toFixed(1)} / 10.0점 (${pct}%)`;
 
     document.getElementById('bar-confirmed').style.width = Math.min(100, (confirmed / MAX_SCALE) * 100) + '%';
@@ -432,7 +909,7 @@ window.addEventListener('error', function(ev) {
     container.innerHTML = '';
     let runningTotal = BASE_SCORE;
 
-    exams.forEach(e => {
+    activeList.forEach(e => {
       if (e.status !== 'failed') runningTotal += e.pts;
       const overallPct = calcExamStudyPct(e);
       const ptsText = e.pts > 0 ? `+${e.pts.toFixed(1)}점` : '선행필수(0점)';
@@ -446,7 +923,8 @@ window.addEventListener('error', function(ev) {
           <div class="exam-title-group">
             <span class="exam-name">${e.name}</span>
             <span class="pts-pill ${e.pts === 0 ? 'zero' : ''}">${ptsText}</span>
-            <a class="link-btn" href="${e.url}" target="_blank" rel="noopener noreferrer">🔗 ${e.siteName} 접수</a>
+            ${e.url && e.url !== '#' ? `<a class="link-btn" href="${e.url}" target="_blank" rel="noopener noreferrer">🔗 ${e.siteName} 접수</a>` : ''}
+            ${e.isCustom ? `<button type="button" class="btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteCustomExam('${e.id}')">삭제</button>` : ''}
           </div>
           <div class="exam-meta">
             <span>접수: <strong>${e.apply}</strong></span>
@@ -476,11 +954,28 @@ window.addEventListener('error', function(ev) {
       container.appendChild(card);
     });
 
-    const todayMidnight = getTodayParts().midnight;
-    const upcoming = DDAY_EVENTS.filter(ev => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const extraDday = [];
+    if (Array.isArray(customExams)) {
+      customExams.forEach(ce => {
+        if (ce && ce.examDate) {
+          extraDday.push({
+            date: ce.examDate,
+            title: `[시험] ${ce.name} (+${Number(ce.pts || 0).toFixed(1)}점)`,
+            type: 'exam',
+            sub: `${ce.examDate} (${ce.examLabel || '직접 추가 시험'})`
+          });
+        }
+      });
+    }
+    const combinedDday = extraDday.length > 0
+      ? DDAY_EVENTS.concat(extraDday).sort((a, b) => a.date.localeCompare(b.date))
+      : DDAY_EVENTS;
+    const upcoming = combinedDday.filter(ev => {
       const parts = ev.date.split('-');
       const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      return d >= todayMidnight;
+      return d >= today;
     }).slice(0, 5);
     const ddayWrap = document.getElementById('dday-list');
     ddayWrap.innerHTML = '';
@@ -506,11 +1001,15 @@ window.addEventListener('error', function(ev) {
     renderCalendar();
   }
 
-  const prevBtn = document.querySelector('.cal-nav button:first-child');
-  const nextBtn = document.querySelector('.cal-nav button:last-child');
+  const prevBtn = document.getElementById('cal-prev-btn');
+  const nextBtn = document.getElementById('cal-next-btn');
+  const todayBtn = document.getElementById('cal-today-btn');
   if (prevBtn) prevBtn.addEventListener('click', function(e) { e.preventDefault(); window.changeMonth(-1); });
   if (nextBtn) nextBtn.addEventListener('click', function(e) { e.preventDefault(); window.changeMonth(1); });
+  if (todayBtn) todayBtn.addEventListener('click', function(e) { e.preventDefault(); window.goToday(); });
 
   render();
 })();
 </script>
+</body>
+</html>
