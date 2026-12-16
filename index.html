@@ -235,7 +235,7 @@
   <header>
     <div>
       <h1>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</h1>
-      <div class="subtitle">ㅁ 문제 구분 · ㅁ [계산문제] 구분 · ⭐ 다시 볼 문제 이동 · 2단 좁은여백 워드(.docx) 출력</div>
+      <div class="subtitle">□ / ㅁ 문제 구분 · [계산문제] 구분 · ⭐ 다시 볼 문제 이동 · 2단 좁은여백 워드(.docx) 출력</div>
     </div>
     <div class="header-actions">
       <button class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
@@ -347,7 +347,7 @@
     <div class="panel">
       <div class="panel-title">
         <span>자격증 선택</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">문제 시작은 「ㅁ」 · 계산문제는 「ㅁ [계산문제]」 · 별표(★) 누르면 「다시 볼 문제」로 이동</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론: ㅁ/□(제목3단계) · ㅇ/○(본문1단계) / 문제: □·ㅁ 구분 · 별표(★) → 다시 볼 문제</span>
       </div>
       <div class="cert-subtabs" id="cert-note-subtabs"></div>
     </div>
@@ -364,17 +364,13 @@
         <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복오답)</button>
       </div>
 
-      <textarea id="note-raw-input" class="note-textarea" placeholder="문제는 반드시 'ㅁ'으로 시작해 주세요. 계산문제는 'ㅁ [계산문제]'로 시작하면 계산문제로 구분됩니다.
+      <textarea id="note-raw-input" class="note-textarea" placeholder="이론 정리: 'ㅁ/□'는 제목 3단계, 'ㅇ/○'는 본문 1단계로 인식됩니다.
+문제풀이: 문제는 '□' 또는 'ㅁ'으로 시작해 주세요. 계산문제는 '□ [계산문제]'로 시작하면 계산문제로 구분됩니다.
 
 예시:
-ㅁ ㅇㅇㅇㅇㅇ 특징
-- 선택지/내용 1
-- 선택지/내용 2
-
-ㅁ [계산문제] ㅁㅁㅁㅁ 계산
-- 상황 : ㅇㅇ일때 ㅁㅁ를 계산
-- 각 변수들 ~~~~~
-- 계산식 + 풀이"></textarea>
+ㅁ 소제목 (제목 3단계)
+ㅇ 본문 내용 (본문 1단계)
+ - 하위 항목"></textarea>
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
         <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 현재 자격증에 원문 누적 저장</button>
         <button type="button" class="btn-outline" onclick="document.getElementById('note-raw-input').value=''">입력창 비우기</button>
@@ -480,7 +476,7 @@ window.addEventListener('error', function(ev) {
 });
 
 (function() {
-  const STORAGE_KEY = 'cert_roadmap_2027_v8';
+  const STORAGE_KEY = 'cert_roadmap_2027_v10';
   const GOOGLE_CLIENT_ID = '';
   const DRIVE_FILE_NAME = 'cert_roadmap_notes_2027.json';
   const BASE_SCORE = 5.5;
@@ -616,10 +612,13 @@ window.addEventListener('error', function(ev) {
     { date: '2027-07-02', title: '[발표] 회계관리 1급 4차 점수·합격 발표', type: 'result', sub: '2027.07.02(금) 13:00' }
   ];
 
+  // ========================================================
+  // 이론 정리: ㅁ(글자/문자) = 제목 3단계, ㅇ(글자/문자) = 본문 1단계
+  // ========================================================
   const PART_REGEX = /^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+|Part\s*\d+)(\s|$|:|\.)/i;
-  const TITLE_L1_REGEX = /^(제\s*\d+\s*[장편]|Ⅰ\.|II\.|III\.|IV\.|V\.|VI\.|VII\.|VIII\.|IX\.|X\.|\d{1,2}\.(?!\d)\s*.+|[■★●]\s*.+|【.+】|\[.+\]|#\s+.+)$/;
-  const TITLE_L2_REGEX = /^(제\s*\d+\s*[절관]|[가-힣]\.(?!\d)\s*.+|[◆▶]\s*.+|##\s+.+)$/;
-  const TITLE_L3_REGEX = /^(\(\d+\)\s*.+|\([가-힣]\)\s*.+|\d{1,2}\)\s*.+|[가-힣]\)\s*.+|[○□▸▹]\s*.+|###\s+.+)$/;
+  const TITLE_L1_REGEX = /^(제\s*\d+\s*[장편]|Ⅰ\.|II\.|III\.|IV\.|V\.|VI\.|VII\.|VIII\.|IX\.|X\.|\d{1,2}\.(?!\d)\s*.+|【.+】|#\s+.+)$/;
+  const TITLE_L2_REGEX = /^(제\s*\d+\s*[절관]|[가-힣]\.(?!\d)\s*.+|##\s+.+)$/;
+  const TITLE_L3_REGEX = /^([ㅁ□■▢▣](?:\s|$|.+)|\(\d+\)\s*.+|\([가-힣]\)\s*.+|\d{1,2}\)\s*.+|[가-힣]\)\s*.+|###\s+.+)$/;
 
   function classifyBodyLine(rawLine) {
     const leadingSpaces = (rawLine.match(/^( *)/) || ['', ''])[1].length;
@@ -628,7 +627,8 @@ window.addEventListener('error', function(ev) {
     if (/^(※|참고\s*[:)]|비고\s*[:)])/.test(trimmed) || leadingSpaces >= 8) return 5;
     if (/^[㉠-㉯]|[ㄱ-ㅎ]\)\s*.+/.test(trimmed) || leadingSpaces >= 6) return 4;
     if (/^[①-⑳]/.test(trimmed) || leadingSpaces >= 4) return 3;
-    if (/^[·•▪▫]\s*.+/.test(trimmed) || leadingSpaces >= 2) return 2;
+    if (/^[·•▪▫*]\s*.+/.test(trimmed) || leadingSpaces >= 2) return 2;
+    if (/^[ㅇ○●◯⚪](?:\s|$|.+)/.test(trimmed)) return 1;
     return 1;
   }
 
@@ -676,14 +676,14 @@ window.addEventListener('error', function(ev) {
   }
 
   // ========================================================
-  // 'ㅁ'으로 시작하는 문제 구분 및 'ㅁ [계산문제]' 계산문제 구분
+  // 문제풀이: '□' 또는 'ㅁ' 으로 시작하는 문제 구분 & '[계산문제]' 구분
   // ========================================================
   function isProblemMarkerLine(trimmed) {
-    return /^ㅁ(\s|$|\[)/.test(trimmed);
+    return /^[□ㅁ](\s|$|\[)/.test(trimmed);
   }
 
   function isCalcProblemTitle(title) {
-    return /^ㅁ\s*\[계산문제\]/i.test(String(title || '').trim());
+    return /^[□ㅁ]\s*\[계산문제\]/i.test(String(title || '').trim());
   }
 
   function parseProblemEntries(rawText, roundKey) {
@@ -702,15 +702,8 @@ window.addEventListener('error', function(ev) {
           lines: []
         };
       } else {
-        if (!cur) {
-          if (!trimmed) continue;
-          cur = {
-            title: 'ㅁ ' + trimmed,
-            lines: []
-          };
-        } else {
-          cur.lines.push(rawLine);
-        }
+        if (!cur) continue;
+        cur.lines.push(rawLine);
       }
     }
     if (cur) blocks.push(cur);
@@ -721,7 +714,7 @@ window.addEventListener('error', function(ev) {
         while (b.lines.length > 0 && !b.lines[b.lines.length - 1].trim()) b.lines.pop();
         return {
           id: 'prob_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-          round: roundKey, // 'q1' 또는 'q2'
+          round: roundKey,
           probType: isCalcProblemTitle(b.title) ? 'calc' : 'general',
           title: b.title,
           contentLines: b.lines,
@@ -911,6 +904,10 @@ window.addEventListener('error', function(ev) {
       });
     } else {
       const parsedProbs = parseProblemEntries(raw, entryMode);
+      if (parsedProbs.length === 0) {
+        alert("'□' 또는 'ㅁ'으로 시작하는 문제를 찾지 못했습니다. 문제 시작 줄 앞에 '□'나 'ㅁ'을 넣어 주세요.");
+        return;
+      }
       certBucket.problems = certBucket.problems.concat(parsedProbs);
     }
 
@@ -1050,7 +1047,6 @@ window.addEventListener('error', function(ev) {
         (lines || []).join('\n').toLowerCase().includes(keyword);
     };
 
-    // '다시 볼 문제' 전용 필터일 때
     if (viewFilter === 'revisit') {
       const filteredRevisit = revisitAll.filter(p => matchesKeyword(p.title, p.contentLines));
       if (filteredRevisit.length === 0) {
@@ -1075,7 +1071,6 @@ window.addEventListener('error', function(ev) {
       ? bucket.theory.filter(part => matchesKeyword(part.partTitle, part.contentLines))
       : [];
 
-    // 일반 전체 보기('all')에서는 별표로 '다시 볼 문제'로 옮겨진 문제는 기본 목록에서 빼고 상단 '다시 볼 문제' 영역으로 분리
     const filteredProbs = bucket.problems.filter(prob => {
       if (viewFilter === 'theory') return false;
       if (viewFilter === 'all' && prob.starred) return false;
