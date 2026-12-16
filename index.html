@@ -38,7 +38,6 @@
   .btn-outline:hover { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
   .btn-reset:hover { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
 
-  /* 최상위 메뉴 탭 */
   .top-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
   .top-nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
   .nav-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: 0.15s; }
@@ -70,7 +69,7 @@
   @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
 
   .panel { background: var(--card); border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); margin-bottom: 20px; }
-  .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .panel-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
 
   .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .cal-nav { display: flex; gap: 6px; align-items: center; }
@@ -163,25 +162,54 @@
   .last-log { font-size: 0.71rem; color: var(--muted); margin-top: 5px; text-align: right; }
 
   /* 자격증별 정리 노트 메뉴 스타일 */
-  .cert-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .cert-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
   .cert-subtab { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 0.84rem; font-weight: 700; cursor: pointer; }
   .cert-subtab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .note-textarea { width: 100%; min-height: 150px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.6; resize: vertical; background: #fff; color: var(--text); }
+
+  .mode-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .mode-pill { padding: 6px 13px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .mode-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .mode-pill.q2.active { background: var(--purple); border-color: var(--purple); }
+  .filter-pill { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .filter-pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+
+  .note-textarea { width: 100%; min-height: 165px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; line-height: 1.6; resize: vertical; background: #fff; color: var(--text); }
   .note-textarea:focus { outline: none; border-color: var(--primary); }
   .note-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
   .note-search { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; width: 240px; max-width: 100%; font-size: 0.84rem; }
   .btn-docx { background: #1e40af; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
   .btn-docx:hover { background: #1d4ed8; }
 
-  details.toc-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
-  details.toc-card summary { padding: 13px 16px; font-weight: 700; font-size: 0.96rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; user-select: none; }
-  details.toc-card[open] summary { background: var(--primary-light); color: var(--primary); border-bottom: 1px solid var(--border); }
-  details.toc-card summary::before { content: '▶'; font-size: 0.72rem; margin-right: 10px; transition: transform 0.15s; }
-  details.toc-card[open] summary::before { transform: rotate(90deg); }
-  .toc-body { padding: 16px; white-space: pre-wrap; word-break: keep-all; font-size: 0.9rem; line-height: 1.65; }
-  .toc-sub-heading { font-weight: 700; color: #0f172a; margin-top: 10px; margin-bottom: 3px; padding-left: 8px; border-left: 3px solid var(--primary); }
-  .toc-meta { font-size: 0.75rem; color: var(--muted); font-weight: 500; margin-left: auto; margin-right: 10px; }
-  .toc-actions { padding: 8px 16px; border-top: 1px dashed var(--border); display: flex; justify-content: flex-end; gap: 6px; background: #fcfcfc; }
+  details.part-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+  details.part-card summary.part-summary { padding: 14px 16px; font-weight: 800; font-size: 1.02rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #eef2ff; color: #312e81; user-select: none; }
+  details.part-card[open] summary.part-summary { border-bottom: 1px solid #c7d2fe; }
+  details.part-card summary.part-summary::before { content: '▶'; font-size: 0.75rem; margin-right: 10px; transition: transform 0.15s; }
+  details.part-card[open] summary.part-summary::before { transform: rotate(90deg); }
+  .part-body { padding: 14px 16px; background: #fafbff; }
+
+  .h-level-1 { font-size: 1rem; font-weight: 800; color: var(--primary); margin: 12px 0 6px; padding: 5px 10px; background: var(--primary-light); border-left: 4px solid var(--primary); border-radius: 4px; }
+  .h-level-2 { font-size: 0.93rem; font-weight: 700; color: #0f172a; margin: 10px 0 4px 8px; padding-left: 8px; border-left: 3px solid var(--accent); }
+  .h-level-3 { font-size: 0.88rem; font-weight: 700; color: #334155; margin: 7px 0 3px 16px; padding-left: 7px; border-left: 2px solid var(--purple); }
+
+  /* 문제풀이 카드 스타일 (일반 / 계산 구분) */
+  .prob-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fff; }
+  .prob-card.calc { border-left: 4px solid var(--warn); background: #fffdf7; }
+  .prob-card.general { border-left: 4px solid var(--primary); }
+  .prob-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
+  .prob-title { font-weight: 800; font-size: 0.92rem; color: #0f172a; }
+  .prob-badge { font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
+  .prob-badge.general { background: var(--primary-light); color: var(--primary); }
+  .prob-badge.calc { background: var(--warn-bg); color: #b45309; }
+  .prob-badge.round { background: var(--purple-light); color: var(--purple); }
+
+  .body-step-1 { font-size: 0.86rem; color: var(--text); margin: 2px 0 2px 16px; white-space: pre-wrap; word-break: keep-all; }
+  .body-step-2 { font-size: 0.85rem; color: #1e293b; margin: 2px 0 2px 28px; white-space: pre-wrap; word-break: keep-all; }
+  .body-step-3 { font-size: 0.84rem; color: #334155; margin: 2px 0 2px 40px; white-space: pre-wrap; word-break: keep-all; }
+  .body-step-4 { font-size: 0.83rem; color: #475569; margin: 2px 0 2px 52px; white-space: pre-wrap; word-break: keep-all; }
+  .body-step-5 { font-size: 0.82rem; color: #64748b; margin: 2px 0 2px 64px; white-space: pre-wrap; word-break: keep-all; }
+
+  .part-meta { font-size: 0.75rem; color: var(--muted); font-weight: 600; margin-left: auto; margin-right: 10px; }
+  .part-actions { padding: 8px 16px; border-top: 1px dashed var(--border); display: flex; justify-content: flex-end; gap: 6px; background: #fff; }
 
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
@@ -200,7 +228,7 @@
   <header>
     <div>
       <h1>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</h1>
-      <div class="subtitle">로드맵·학습진도 관리와 자격증별 HWP 원문 누적 정리·2단 워드(.docx) 출력을 한 곳에서 관리합니다.</div>
+      <div class="subtitle">부(1부·2부) · 제목 3단계 · 본문 5단계 · 1차/2차 문제풀이(일반/계산 구분) 및 2단 좁은여백 워드(.docx) 출력</div>
     </div>
     <div class="header-actions">
       <button class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
@@ -210,11 +238,10 @@
     </div>
   </header>
 
-  <!-- 최상위 메뉴 바 -->
   <div class="top-nav">
     <div class="top-nav-tabs">
       <button type="button" class="nav-tab active" id="nav-roadmap" onclick="switchTopTab('roadmap')">📊 로드맵 &amp; 학습진도</button>
-      <button type="button" class="nav-tab" id="nav-notes" onclick="switchTopTab('notes')">📚 자격증별 정리 노트</button>
+      <button type="button" class="nav-tab" id="nav-notes" onclick="switchTopTab('notes')">📚 자격증별 정리 &amp; 문제풀이</button>
     </div>
     <div class="drive-status-group">
       <span id="drive-sync-status">브라우저 저장 모드</span>
@@ -223,7 +250,7 @@
     </div>
   </div>
 
-  <!-- 뷰 1: 기존 로드맵 & 학습진도 대시보드 -->
+  <!-- 뷰 1: 로드맵 & 학습진도 -->
   <div id="view-roadmap" class="view-section active">
     <div class="kpi-grid">
       <div class="kpi-card">
@@ -308,27 +335,56 @@
     </div>
   </div>
 
-  <!-- 뷰 2: 자격증별 정리 노트 메뉴 -->
+  <!-- 뷰 2: 자격증별 정리 & 문제풀이 -->
   <div id="view-notes" class="view-section">
     <div class="panel">
       <div class="panel-title">
-        <span>자격증 선택 (각 자격증별 전용 정리 페이지)</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">매일 HWP에서 복사한 원문을 누적 저장하고 목차별로 접고 펼칠 수 있습니다.</span>
+        <span>자격증 선택</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론 정리(부 구분 · 대/중/소 제목 · 본문 5단계) + 1차/2차 문제풀이(일반/계산 구분)</span>
       </div>
       <div class="cert-subtabs" id="cert-note-subtabs"></div>
     </div>
 
     <div class="panel">
       <div class="panel-title">
-        <span id="note-editor-heading">리눅스마스터 2차 — 원문 정리 추가</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 동일 대목차는 기존 목차 아래 자동 이어붙이기</span>
+        <span id="note-editor-heading">신용분석사 1차 — 정리 입력</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 원문 그대로 누적 저장</span>
       </div>
+
+      <!-- 작성 모드 선택: 이론 / 1차 문제풀이 / 2차 문제풀이 -->
+      <div class="mode-pills">
+        <button type="button" class="mode-pill active" id="mode-theory" onclick="setEntryMode('theory')">📖 이론 정리 (부·3단계제목·5단계본문)</button>
+        <button type="button" class="mode-pill" id="mode-q1" onclick="setEntryMode('q1')">✍️ 1차 문제풀이 (전체 문제 정리)</button>
+        <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복오답)</button>
+
+        <div id="q-type-select-wrap" style="display:none; margin-left:auto; align-items:center; gap:6px; font-size:0.8rem;">
+          <span style="font-weight:700; color:var(--muted);">문제 유형:</span>
+          <select id="q-type-select" class="status-select">
+            <option value="auto">자동 판별 (일반/계산)</option>
+            <option value="general">일반 고르기 문제</option>
+            <option value="calc">계산문제</option>
+          </select>
+        </div>
+      </div>
+
       <textarea id="note-raw-input" class="note-textarea" placeholder="HWP에서 정리한 내용을 복사(Ctrl+C)해 그대로 붙여넣으세요.
 
-자동 인식 목차 예시:
-1. 대목차 제목 (또는 제1장, Ⅰ., ■, [제목], ## 제목)
-가. 소목차 제목 (또는 (1), (가), 1), ### 제목)
-- 본문 내용은 요약 없이 원문 그대로 저장됩니다."></textarea>
+[이론 정리 예시]
+제1부 재무분석
+1. 대제목 / 가. 중제목 / (1) 소제목
+- 본문 1단계 · 본문 2단계 ① 본문 3단계 ㉠ 본문 4단계 ※ 본문 5단계
+
+[1차 / 2차 문제풀이 예시]
+1) 일반 고르기 문제:
+ㅇㅇㅇㅇㅇ 특징
+- ㅇ러미ㅏㅇ러ㅏㅇ머라어라ㅣㅇ
+- ㅇ러마후미얼얼아널
+
+2) 계산문제:
+[계산문제] ㅇㅇㅇㅇ 계산
+- 상황 : ㅇㅇ일때 ㅁㅁ를 계산
+- 각 변수들 ~~~~~
+- 계산식 + 풀이"></textarea>
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
         <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 현재 자격증에 원문 누적 저장</button>
         <button type="button" class="btn-outline" onclick="document.getElementById('note-raw-input').value=''">입력창 비우기</button>
@@ -338,12 +394,24 @@
     <div class="panel">
       <div class="note-toolbar">
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button type="button" class="filter-pill active" id="filter-all" onclick="setViewFilter('all')">전체 보기</button>
+          <button type="button" class="filter-pill" id="filter-theory" onclick="setViewFilter('theory')">이론 정리</button>
+          <button type="button" class="filter-pill" id="filter-q1" onclick="setViewFilter('q1')">1차 문제풀이</button>
+          <button type="button" class="filter-pill" id="filter-q2" onclick="setViewFilter('q2')">2차 문제풀이</button>
+          <button type="button" class="filter-pill" id="filter-general" onclick="setViewFilter('general')">일반문제만</button>
+          <button type="button" class="filter-pill" id="filter-calc" onclick="setViewFilter('calc')">계산문제만</button>
+        </div>
+        <input type="text" id="note-search-input" class="note-search" placeholder="키워드 검색..." oninput="renderNotesSection()">
+      </div>
+
+      <div class="note-toolbar" style="margin-bottom:14px; padding-bottom:10px; border-bottom:1px dashed var(--border);">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button type="button" class="btn-outline" onclick="toggleAllNoteSections(true)">전체 펼치기</button>
           <button type="button" class="btn-outline" onclick="toggleAllNoteSections(false)">전체 접기</button>
-          <button type="button" class="btn-docx" onclick="exportCertNotesToDocx()">📄 워드(2단·좁은여백 .docx) 다운로드</button>
         </div>
-        <input type="text" id="note-search-input" class="note-search" placeholder="이 자격증 노트 내 검색..." oninput="renderNotesSection()">
+        <button type="button" class="btn-docx" onclick="exportCertNotesToDocx()">📄 워드(2단·좁은여백 .docx) 다운로드</button>
       </div>
+
       <div id="note-sections-container"></div>
     </div>
   </div>
@@ -353,7 +421,7 @@
 <div class="modal-backdrop" id="import-modal">
   <div class="modal-box">
     <div class="modal-title">백업 JSON 불러오기</div>
-    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요. (로드맵 진도 및 자격증별 정리 노트 포함)</div>
+    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요. (로드맵 진도 및 자격증별 정리 노트·문제풀이 포함)</div>
     <textarea class="modal-textarea" id="import-textarea" placeholder='{"exams":[...], "customExams":[...], "studyNotes":{...}}'></textarea>
     <div class="modal-actions">
       <button class="btn-outline" onclick="closeImportModal()">취소</button>
@@ -422,7 +490,7 @@ window.addEventListener('error', function(ev) {
 
 (function() {
   const STORAGE_KEY = 'cert_roadmap_2027_v7';
-  const GOOGLE_CLIENT_ID = ''; // Google Cloud OAuth 2.0 클라이언트 ID 입력 시 구글 드라이브 자동 동기화 활성화
+  const GOOGLE_CLIENT_ID = '';
   const DRIVE_FILE_NAME = 'cert_roadmap_notes_2027.json';
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
@@ -557,9 +625,122 @@ window.addEventListener('error', function(ev) {
     { date: '2027-07-02', title: '[발표] 회계관리 1급 4차 점수·합격 발표', type: 'result', sub: '2027.07.02(금) 13:00' }
   ];
 
-  // 목차 자동 인식 규칙 (HWP 계층 패턴)
-  const MAJOR_HEADING_REGEX = /^(제\s*\d+\s*[장편절부]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|[IVX]+\.|\d{1,2}\.(?!\d)\s*.+|[■◆▶★●]\s*.+|【.+】|\[.+\]|#{1,2}\s+.+)$/;
-  const SUB_HEADING_REGEX = /^([가-힣]\.\s*.+|\(\d+\)\s*.+|\([가-힣]\)\s*.+|\d{1,2}\)\s*.+|[○□▸▹-]\s*\[.+\]|###\s+.+)$/;
+  // ========================================================
+  // 부(Part) 구분 / 제목 3단계 / 본문 5단계 계층 규칙
+  // ========================================================
+  const PART_REGEX = /^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+|Part\s*\d+)(\s|$|:|\.)/i;
+  const TITLE_L1_REGEX = /^(제\s*\d+\s*[장편]|Ⅰ\.|II\.|III\.|IV\.|V\.|VI\.|VII\.|VIII\.|IX\.|X\.|\d{1,2}\.(?!\d)\s*.+|[■★●]\s*.+|【.+】|\[.+\]|#\s+.+)$/;
+  const TITLE_L2_REGEX = /^(제\s*\d+\s*[절관]|[가-힣]\.(?!\d)\s*.+|[◆▶]\s*.+|##\s+.+)$/;
+  const TITLE_L3_REGEX = /^(\(\d+\)\s*.+|\([가-힣]\)\s*.+|\d{1,2}\)\s*.+|[가-힣]\)\s*.+|[○□▸▹]\s*.+|###\s+.+)$/;
+
+  function classifyBodyLine(rawLine) {
+    const leadingSpaces = (rawLine.match(/^( *)/) || ['', ''])[1].length;
+    const trimmed = rawLine.trim();
+
+    if (/^(※|참고\s*[:)]|비고\s*[:)])/.test(trimmed) || leadingSpaces >= 8) return 5;
+    if (/^[㉠-㉯]|[ㄱ-ㅎ]\)\s*.+/.test(trimmed) || leadingSpaces >= 6) return 4;
+    if (/^[①-⑳]/.test(trimmed) || leadingSpaces >= 4) return 3;
+    if (/^[·•▪▫]\s*.+/.test(trimmed) || leadingSpaces >= 2) return 2;
+    return 1;
+  }
+
+  function classifyLine(rawLine) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) return { type: 'empty', text: rawLine };
+    if (PART_REGEX.test(trimmed)) return { type: 'part', text: trimmed };
+    if (TITLE_L1_REGEX.test(trimmed)) return { type: 'h1', text: trimmed.replace(/^#\s+/, '') };
+    if (TITLE_L2_REGEX.test(trimmed)) return { type: 'h2', text: trimmed.replace(/^##\s+/, '') };
+    if (TITLE_L3_REGEX.test(trimmed)) return { type: 'h3', text: trimmed.replace(/^###\s+/, '') };
+    return { type: 'body', level: classifyBodyLine(rawLine), text: rawLine };
+  }
+
+  function parseHwpByParts(rawText) {
+    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    const parts = [];
+    let currentPart = null;
+
+    for (let line of lines) {
+      const info = classifyLine(line);
+      if (info.type === 'empty' && !currentPart) continue;
+
+      if (info.type === 'part') {
+        if (currentPart) parts.push(currentPart);
+        currentPart = {
+          id: 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          partTitle: info.text,
+          contentLines: [],
+          updatedAt: new Date().toLocaleDateString('ko-KR')
+        };
+      } else {
+        if (!currentPart) {
+          currentPart = {
+            id: 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            partTitle: '기본 정리 (부 미지정)',
+            contentLines: [],
+            updatedAt: new Date().toLocaleDateString('ko-KR')
+          };
+        }
+        currentPart.contentLines.push(line);
+      }
+    }
+    if (currentPart) parts.push(currentPart);
+    return parts;
+  }
+
+  // ========================================================
+  // 1차 / 2차 문제풀이 파싱 (일반 고르기 문제 / 계산문제 구분)
+  // ========================================================
+  function detectProbType(blockTitle, blockLines, explicitType) {
+    if (explicitType === 'general' || explicitType === 'calc') return explicitType;
+    const joined = (blockTitle + '\n' + blockLines.join('\n')).toLowerCase();
+    if (
+      /\[계산문제\]|계산문제|계산식|풀이|변수|상황\s*[:：]|=|\+|×|÷|\*|\//.test(joined) &&
+      /(계산|산출|구하시오|얼마|비율|수익률|단가|원가|이자|현재가치|미래가치|공식|풀이)/.test(joined)
+    ) {
+      return 'calc';
+    }
+    return 'general';
+  }
+
+  function parseProblemEntries(rawText, roundKey, explicitType) {
+    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    const blocks = [];
+    let cur = null;
+
+    const probStartRegex = /^(\d+\)\s*.+|\[계산문제\].*|\[일반문제\].*|문제\s*\d+[:.)].*)$/i;
+
+    for (let line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed && !cur) continue;
+
+      if (probStartRegex.test(trimmed)) {
+        if (cur) blocks.push(cur);
+        cur = {
+          title: trimmed,
+          lines: []
+        };
+      } else {
+        if (!cur) {
+          cur = {
+            title: explicitType === 'calc' ? '[계산문제] 정리' : '문제 정리 항목',
+            lines: []
+          };
+        }
+        cur.lines.push(line);
+      }
+    }
+    if (cur) blocks.push(cur);
+
+    const nowLabel = new Date().toLocaleDateString('ko-KR');
+    return blocks.map(b => ({
+      id: 'prob_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      round: roundKey, // 'q1' 또는 'q2'
+      probType: detectProbType(b.title, b.lines, explicitType), // 'general' 또는 'calc'
+      title: b.title,
+      contentLines: b.lines,
+      updatedAt: nowLabel
+    }));
+  }
 
   function getTodayParts() {
     const now = new Date();
@@ -570,6 +751,37 @@ window.addEventListener('error', function(ev) {
       midnight: new Date(now.getFullYear(), now.getMonth(), now.getDate()),
       str: `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`
     };
+  }
+
+  function normalizeCertNotesObj(rawCertData) {
+    if (!rawCertData) return { theory: [], problems: [] };
+    if (Array.isArray(rawCertData)) {
+      return { theory: rawCertData, problems: [] };
+    }
+    return {
+      theory: Array.isArray(rawCertData.theory) ? rawCertData.theory : [],
+      problems: Array.isArray(rawCertData.problems) ? rawCertData.problems : []
+    };
+  }
+
+  function normalizeNotesMap(rawNotes) {
+    const out = {};
+    if (!rawNotes || typeof rawNotes !== 'object') return out;
+    Object.keys(rawNotes).forEach(certKey => {
+      const normalized = normalizeCertNotesObj(rawNotes[certKey]);
+      normalized.theory = normalized.theory.map(item => {
+        if (Array.isArray(item.contentLines)) return item;
+        const combined = [item.title || '', item.content || ''].filter(Boolean).join('\n');
+        return {
+          id: item.id || ('part_' + Math.random().toString(36).slice(2, 6)),
+          partTitle: item.partTitle || item.title || '정리 노트',
+          contentLines: combined.split('\n'),
+          updatedAt: item.updatedAt || ''
+        };
+      });
+      out[certKey] = normalized;
+    });
+    return out;
   }
 
   function loadInitialState() {
@@ -584,7 +796,7 @@ window.addEventListener('error', function(ev) {
           return {
             exams: parsed.exams,
             customExams: Array.isArray(parsed.customExams) ? parsed.customExams : [],
-            studyNotes: (parsed.studyNotes && typeof parsed.studyNotes === 'object') ? parsed.studyNotes : {}
+            studyNotes: normalizeNotesMap(parsed.studyNotes)
           };
         }
       }
@@ -606,6 +818,8 @@ window.addEventListener('error', function(ev) {
   let calMonth = initialToday.month;
   let activeTopTab = 'roadmap';
   let selectedNoteCertName = '';
+  let entryMode = 'theory'; // 'theory' | 'q1' | 'q2'
+  let viewFilter = 'all'; // 'all' | 'theory' | 'q1' | 'q2' | 'general' | 'calc'
   let googleAccessToken = null;
   let driveFileId = null;
 
@@ -626,11 +840,9 @@ window.addEventListener('error', function(ev) {
   function ensureSelectedNoteCert() {
     const list = getNoteCertList();
     if (!selectedNoteCertName || !list.includes(selectedNoteCertName)) {
-      selectedNoteCertName = list[0] || '리눅스마스터 2차';
+      selectedNoteCertName = list[0] || '신용분석사 1차';
     }
-    if (!Array.isArray(studyNotes[selectedNoteCertName])) {
-      studyNotes[selectedNoteCertName] = [];
-    }
+    studyNotes[selectedNoteCertName] = normalizeCertNotesObj(studyNotes[selectedNoteCertName]);
   }
 
   function findExamById(id) {
@@ -657,24 +869,22 @@ window.addEventListener('error', function(ev) {
     renderNotesSection();
   };
 
-  function parseHwpNotes(rawText) {
-    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
-    const sections = [];
-    let cur = null;
-    for (let line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed && !cur) continue;
-      if (MAJOR_HEADING_REGEX.test(trimmed)) {
-        if (cur) sections.push(cur);
-        cur = { title: trimmed.replace(/^#{1,2}\s+/, ''), lines: [] };
-      } else {
-        if (!cur) cur = { title: '일반 정리 원문', lines: [] };
-        cur.lines.push(line);
-      }
-    }
-    if (cur) sections.push(cur);
-    return sections;
-  }
+  window.setEntryMode = function(mode) {
+    entryMode = mode;
+    document.getElementById('mode-theory').classList.toggle('active', mode === 'theory');
+    document.getElementById('mode-q1').classList.toggle('active', mode === 'q1');
+    document.getElementById('mode-q2').classList.toggle('active', mode === 'q2');
+    document.getElementById('q-type-select-wrap').style.display = (mode === 'q1' || mode === 'q2') ? 'flex' : 'none';
+  };
+
+  window.setViewFilter = function(flt) {
+    viewFilter = flt;
+    ['all', 'theory', 'q1', 'q2', 'general', 'calc'].forEach(k => {
+      const el = document.getElementById('filter-' + k);
+      if (el) el.classList.toggle('active', k === flt);
+    });
+    renderNotesSection();
+  };
 
   window.appendStudyNote = function() {
     ensureSelectedNoteCert();
@@ -684,114 +894,234 @@ window.addEventListener('error', function(ev) {
       alert('붙여넣을 정리 내용을 입력해 주세요.');
       return;
     }
-    const parsed = parseHwpNotes(raw);
-    const list = studyNotes[selectedNoteCertName];
+
+    const certBucket = studyNotes[selectedNoteCertName];
     const nowLabel = new Date().toLocaleDateString('ko-KR');
 
-    parsed.forEach(sec => {
-      const body = sec.lines.join('\n').trim();
-      const matched = list.find(item => item.title.replace(/\s+/g, '') === sec.title.replace(/\s+/g, ''));
-      if (matched) {
-        matched.content = matched.content ? (matched.content + '\n\n' + body) : body;
-        matched.updatedAt = nowLabel;
-      } else {
-        list.push({
-          id: 'sec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          title: sec.title,
-          content: body,
-          updatedAt: nowLabel
-        });
-      }
-    });
+    if (entryMode === 'theory') {
+      const parsedParts = parseHwpByParts(raw);
+      parsedParts.forEach(p => {
+        const normKey = p.partTitle.replace(/\s+/g, '').toLowerCase();
+        const matched = certBucket.theory.find(item => (item.partTitle || '').replace(/\s+/g, '').toLowerCase() === normKey);
+        if (matched) {
+          if (matched.contentLines.length > 0 && p.contentLines.length > 0) {
+            matched.contentLines.push('');
+          }
+          matched.contentLines = matched.contentLines.concat(p.contentLines);
+          matched.updatedAt = nowLabel;
+        } else {
+          certBucket.theory.push({
+            id: p.id,
+            partTitle: p.partTitle,
+            contentLines: p.contentLines,
+            updatedAt: nowLabel
+          });
+        }
+      });
+    } else {
+      const explicitType = document.getElementById('q-type-select').value;
+      const parsedProbs = parseProblemEntries(raw, entryMode, explicitType);
+      certBucket.problems = certBucket.problems.concat(parsedProbs);
+    }
 
     textarea.value = '';
     save();
   };
 
   window.toggleAllNoteSections = function(openState) {
-    document.querySelectorAll('#note-sections-container details.toc-card').forEach(d => {
+    document.querySelectorAll('#note-sections-container details.part-card').forEach(d => {
       d.open = openState;
     });
   };
 
-  window.editNoteSection = function(secId) {
+  window.editNotePart = function(partId) {
     ensureSelectedNoteCert();
-    const list = studyNotes[selectedNoteCertName];
-    const target = list.find(s => s.id === secId);
+    const list = studyNotes[selectedNoteCertName].theory;
+    const target = list.find(s => s.id === partId);
     if (!target) return;
-    const edited = prompt(`[${target.title}] 원문 수정`, target.content);
+    const edited = prompt(`[${target.partTitle}] 원문 수정`, (target.contentLines || []).join('\n'));
     if (edited !== null) {
-      target.content = edited;
+      target.contentLines = edited.replace(/\r\n/g, '\n').split('\n');
       target.updatedAt = new Date().toLocaleDateString('ko-KR');
       save();
     }
   };
 
-  window.deleteNoteSection = function(secId) {
+  window.deleteNotePart = function(partId) {
     ensureSelectedNoteCert();
-    if (!confirm('이 목차의 정리 내용을 삭제하시겠습니까?')) return;
-    studyNotes[selectedNoteCertName] = studyNotes[selectedNoteCertName].filter(s => s.id !== secId);
+    if (!confirm('이 부(섹션)의 정리 내용을 삭제하시겠습니까?')) return;
+    studyNotes[selectedNoteCertName].theory = studyNotes[selectedNoteCertName].theory.filter(s => s.id !== partId);
     save();
   };
 
-  function formatNoteBodyHtml(content) {
-    return String(content || '').split('\n').map(line => {
-      const trimmed = line.trim();
-      const escaped = line
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-      if (SUB_HEADING_REGEX.test(trimmed)) {
-        return `<div class="toc-sub-heading">${escaped}</div>`;
-      }
-      return escaped;
-    }).join('\n');
+  window.editProblemItem = function(probId) {
+    ensureSelectedNoteCert();
+    const list = studyNotes[selectedNoteCertName].problems;
+    const target = list.find(p => p.id === probId);
+    if (!target) return;
+    const combined = [target.title || '', ...(target.contentLines || [])].join('\n');
+    const edited = prompt('문제 정리 원문 수정', combined);
+    if (edited !== null) {
+      const splitLines = edited.replace(/\r\n/g, '\n').split('\n');
+      target.title = splitLines[0] || target.title;
+      target.contentLines = splitLines.slice(1);
+      target.updatedAt = new Date().toLocaleDateString('ko-KR');
+      save();
+    }
+  };
+
+  window.toggleProblemType = function(probId) {
+    ensureSelectedNoteCert();
+    const list = studyNotes[selectedNoteCertName].problems;
+    const target = list.find(p => p.id === probId);
+    if (!target) return;
+    target.probType = target.probType === 'calc' ? 'general' : 'calc';
+    save();
+  };
+
+  window.deleteProblemItem = function(probId) {
+    ensureSelectedNoteCert();
+    if (!confirm('이 문제 정리 항목을 삭제하시겠습니까?')) return;
+    studyNotes[selectedNoteCertName].problems = studyNotes[selectedNoteCertName].problems.filter(p => p.id !== probId);
+    save();
+  };
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function renderLinesHtml(lines) {
+    return (lines || []).map(line => {
+      const info = classifyLine(line);
+      if (info.type === 'empty') return `<div style="height:5px;"></div>`;
+      if (info.type === 'h1') return `<div class="h-level-1">${escapeHtml(info.text)}</div>`;
+      if (info.type === 'h2') return `<div class="h-level-2">${escapeHtml(info.text)}</div>`;
+      if (info.type === 'h3') return `<div class="h-level-3">${escapeHtml(info.text)}</div>`;
+      const lvl = info.level || 1;
+      return `<div class="body-step-${lvl}">${escapeHtml(info.text)}</div>`;
+    }).join('');
   }
 
   function renderNotesSection() {
     ensureSelectedNoteCert();
     const certs = getNoteCertList();
-    document.getElementById('note-editor-heading').textContent = `${selectedNoteCertName} — 원문 정리 추가`;
+    document.getElementById('note-editor-heading').textContent = `${selectedNoteCertName} — 정리 입력`;
 
+    const bucket = studyNotes[selectedNoteCertName];
     const subtabsEl = document.getElementById('cert-note-subtabs');
     subtabsEl.innerHTML = certs.map(cert => {
-      const cnt = (studyNotes[cert] || []).length;
+      const b = normalizeCertNotesObj(studyNotes[cert]);
+      const totalCnt = b.theory.length + b.problems.length;
       const activeClass = cert === selectedNoteCertName ? 'active' : '';
-      return `<button type="button" class="cert-subtab ${activeClass}" onclick="selectNoteCert('${cert.replace(/'/g, "\\'")}')">${cert} (${cnt})</button>`;
+      return `<button type="button" class="cert-subtab ${activeClass}" onclick="selectNoteCert('${cert.replace(/'/g, "\\'")}')">${cert} (${totalCnt})</button>`;
     }).join('');
 
     const keyword = (document.getElementById('note-search-input').value || '').trim().toLowerCase();
-    const list = studyNotes[selectedNoteCertName] || [];
-    const filtered = keyword
-      ? list.filter(s => s.title.toLowerCase().includes(keyword) || (s.content || '').toLowerCase().includes(keyword))
-      : list;
-
     const container = document.getElementById('note-sections-container');
-    if (filtered.length === 0) {
-      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">아직 ${selectedNoteCertName}에 저장된 정리 노트가 없습니다. 위 입력창에 HWP 내용을 붙여넣어 보세요.</div>`;
+
+    const showTheory = (viewFilter === 'all' || viewFilter === 'theory');
+    const filteredParts = showTheory
+      ? bucket.theory.filter(part => {
+          if (!keyword) return true;
+          return (part.partTitle || '').toLowerCase().includes(keyword) ||
+            (part.contentLines || []).join('\n').toLowerCase().includes(keyword);
+        })
+      : [];
+
+    const filteredProbs = bucket.problems.filter(prob => {
+      if (viewFilter === 'theory') return false;
+      if (viewFilter === 'q1' && prob.round !== 'q1') return false;
+      if (viewFilter === 'q2' && prob.round !== 'q2') return false;
+      if (viewFilter === 'general' && prob.probType !== 'general') return false;
+      if (viewFilter === 'calc' && prob.probType !== 'calc') return false;
+      if (!keyword) return true;
+      return (prob.title || '').toLowerCase().includes(keyword) ||
+        (prob.contentLines || []).join('\n').toLowerCase().includes(keyword);
+    });
+
+    if (filteredParts.length === 0 && filteredProbs.length === 0) {
+      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">조건에 맞는 정리 내용이 없습니다. 위 입력창에 내용을 붙여넣어 보세요.</div>`;
       return;
     }
 
-    container.innerHTML = filtered.map(sec => `
-      <details class="toc-card" ${keyword ? 'open' : ''}>
-        <summary>
-          <span>${sec.title}</span>
-          <span class="toc-meta">수정: ${sec.updatedAt || '-'}</span>
-        </summary>
-        <div class="toc-body">${formatNoteBodyHtml(sec.content)}</div>
-        <div class="toc-actions">
-          <button type="button" class="btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="editNoteSection('${sec.id}')">원문 수정</button>
-          <button type="button" class="btn-outline btn-reset" style="padding:4px 10px; font-size:0.76rem;" onclick="deleteNoteSection('${sec.id}')">삭제</button>
-        </div>
-      </details>
-    `).join('');
+    let html = '';
+
+    if (filteredParts.length > 0) {
+      html += filteredParts.map(part => `
+        <details class="part-card" ${keyword ? 'open' : ''}>
+          <summary class="part-summary">
+            <span>📖 ${escapeHtml(part.partTitle)}</span>
+            <span class="part-meta">수정: ${part.updatedAt || '-'}</span>
+          </summary>
+          <div class="part-body">${renderLinesHtml(part.contentLines)}</div>
+          <div class="part-actions">
+            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="editNotePart('${part.id}')">원문 수정</button>
+            <button type="button" class="btn-outline btn-reset" style="padding:4px 10px; font-size:0.76rem;" onclick="deleteNotePart('${part.id}')">삭제</button>
+          </div>
+        </details>
+      `).join('');
+    }
+
+    if (filteredProbs.length > 0) {
+      const q1List = filteredProbs.filter(p => p.round !== 'q2');
+      const q2List = filteredProbs.filter(p => p.round === 'q2');
+
+      const renderProbGroup = (groupTitle, items, defaultOpen) => {
+        if (items.length === 0) return '';
+        const genItems = items.filter(i => i.probType !== 'calc');
+        const calcItems = items.filter(i => i.probType === 'calc');
+
+        const renderCards = (arr) => arr.map(prob => {
+          const isCalc = prob.probType === 'calc';
+          return `
+            <div class="prob-card ${isCalc ? 'calc' : 'general'}">
+              <div class="prob-header">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산문제' : '일반 고르기'}</span>
+                  <span class="prob-title">${escapeHtml(prob.title)}</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <button type="button" class="btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="toggleProblemType('${prob.id}')">${isCalc ? '일반으로 변경' : '계산으로 변경'}</button>
+                  <button type="button" class="btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="editProblemItem('${prob.id}')">수정</button>
+                  <button type="button" class="btn-outline btn-reset" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteProblemItem('${prob.id}')">삭제</button>
+                </div>
+              </div>
+              <div>${renderLinesHtml(prob.contentLines)}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <details class="part-card" ${defaultOpen || keyword ? 'open' : ''}>
+            <summary class="part-summary">
+              <span>${groupTitle} (총 ${items.length}문항 · 일반 ${genItems.length} / 계산 ${calcItems.length})</span>
+            </summary>
+            <div class="part-body">
+              ${genItems.length > 0 ? `<div class="h-level-1">일반 고르기 문제 (${genItems.length})</div>${renderCards(genItems)}` : ''}
+              ${calcItems.length > 0 ? `<div class="h-level-1" style="background:#fef3c7; color:#92400e; border-left-color:#d97706;">계산문제 (${calcItems.length})</div>${renderCards(calcItems)}` : ''}
+            </div>
+          </details>
+        `;
+      };
+
+      html += renderProbGroup('✍️ 1차 문제풀이 (전체 문제 정리)', q1List, true);
+      html += renderProbGroup('🎯 2차 문제풀이 (1회독·정리 후 오답·계산·반복오답)', q2List, true);
+    }
+
+    container.innerHTML = html;
   }
 
   // 2단 + 상하좌우 좁은 여백 워드(.docx) 다운로드
   window.exportCertNotesToDocx = async function() {
     ensureSelectedNoteCert();
-    const list = studyNotes[selectedNoteCertName] || [];
-    if (list.length === 0) {
+    const bucket = studyNotes[selectedNoteCertName];
+    const hasTheory = bucket.theory && bucket.theory.length > 0;
+    const hasProbs = bucket.problems && bucket.problems.length > 0;
+
+    if (!hasTheory && !hasProbs) {
       alert(`${selectedNoteCertName}에 다운로드할 정리 내용이 없습니다.`);
       return;
     }
@@ -805,48 +1135,116 @@ window.addEventListener('error', function(ev) {
       new Paragraph({
         text: `${selectedNoteCertName} 정리 노트`,
         heading: HeadingLevel.TITLE,
-        spacing: { after: 140 }
+        spacing: { after: 120 }
       })
     ];
 
-    list.forEach(sec => {
-      children.push(new Paragraph({
-        text: sec.title,
-        heading: HeadingLevel.HEADING_1,
-        spacing: { before: 140, after: 60 }
-      }));
-
-      String(sec.content || '').split('\n').forEach(line => {
-        const trimmed = line.trim();
-        if (SUB_HEADING_REGEX.test(trimmed)) {
+    const pushFormattedLines = (lines) => {
+      (lines || []).forEach(line => {
+        const info = classifyLine(line);
+        if (info.type === 'empty') {
+          children.push(new Paragraph({ text: '', spacing: { after: 25 } }));
+        } else if (info.type === 'h1') {
           children.push(new Paragraph({
-            text: trimmed,
+            text: info.text,
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 100, after: 40 }
+          }));
+        } else if (info.type === 'h2') {
+          children.push(new Paragraph({
+            text: info.text,
             heading: HeadingLevel.HEADING_2,
-            spacing: { before: 90, after: 40 }
+            spacing: { before: 80, after: 32 }
+          }));
+        } else if (info.type === 'h3') {
+          children.push(new Paragraph({
+            text: info.text,
+            heading: HeadingLevel.HEADING_3,
+            spacing: { before: 65, after: 26 }
           }));
         } else {
+          const lvl = info.level || 1;
+          const indentLeft = (lvl - 1) * 130;
+          const fontSize = Math.max(15, 18 - (lvl - 1));
           children.push(new Paragraph({
-            children: [new TextRun({ text: line, size: 18 })],
-            spacing: { after: 35 }
+            indent: indentLeft > 0 ? { left: indentLeft } : undefined,
+            children: [new TextRun({ text: info.text, size: fontSize })],
+            spacing: { after: 24 }
           }));
         }
       });
-    });
+    };
+
+    if (hasTheory) {
+      children.push(new Paragraph({
+        text: '■ 이론 정리',
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 140, after: 60 }
+      }));
+      bucket.theory.forEach(part => {
+        children.push(new Paragraph({
+          text: part.partTitle,
+          heading: HeadingLevel.HEADING_1,
+          spacing: { before: 120, after: 50 }
+        }));
+        pushFormattedLines(part.contentLines);
+      });
+    }
+
+    if (hasProbs) {
+      const roundsMeta = [
+        { key: 'q1', label: '1차 문제풀이' },
+        { key: 'q2', label: '2차 문제풀이' }
+      ];
+      roundsMeta.forEach(r => {
+        const rItems = bucket.problems.filter(p => (p.round || 'q1') === r.key);
+        if (rItems.length === 0) return;
+
+        children.push(new Paragraph({
+          text: `■ ${r.label}`,
+          heading: HeadingLevel.HEADING_1,
+          spacing: { before: 160, after: 60 }
+        }));
+
+        const typesMeta = [
+          { tKey: 'general', tLabel: '일반 고르기 문제' },
+          { tKey: 'calc', tLabel: '계산문제' }
+        ];
+        typesMeta.forEach(tm => {
+          const tItems = rItems.filter(p => (p.probType || 'general') === tm.tKey);
+          if (tItems.length === 0) return;
+
+          children.push(new Paragraph({
+            text: `[${tm.tLabel}]`,
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 110, after: 45 }
+          }));
+
+          tItems.forEach(prob => {
+            children.push(new Paragraph({
+              children: [new TextRun({ text: prob.title, bold: true, size: 18 })],
+              spacing: { before: 70, after: 30 }
+            }));
+            pushFormattedLines(prob.contentLines);
+          });
+        });
+      });
+    }
 
     const doc = new Document({
       sections: [{
         properties: {
           page: {
             margin: {
-              top: 720,    // 약 12.7mm (좁은 여백)
+              top: 720,
               right: 720,
               bottom: 720,
               left: 720
             }
           },
           column: {
-            count: 2,      // 2단 레이아웃
-            space: 280     // 단 간격
+            count: 2,
+            space: 260
           }
         },
         children
@@ -906,7 +1304,7 @@ window.addEventListener('error', function(ev) {
       }
     };
     customExams.push(newExam);
-    if (!Array.isArray(studyNotes[name])) studyNotes[name] = [];
+    if (!studyNotes[name]) studyNotes[name] = { theory: [], problems: [] };
     save();
     closeAddExamModal();
   };
@@ -931,7 +1329,7 @@ window.addEventListener('error', function(ev) {
   }
 
   window.resetData = function() {
-    if (confirm('모든 시험 상태, 학습 진도, 정리 노트를 초기값으로 되돌리시겠습니까?')) {
+    if (confirm('모든 시험 상태, 학습 진도, 정리 노트 및 문제풀이를 초기값으로 되돌리시겠습니까?')) {
       exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
       customExams = [];
       studyNotes = {};
@@ -942,7 +1340,7 @@ window.addEventListener('error', function(ev) {
   window.exportBackup = function() {
     const payload = JSON.stringify({ exams, customExams, studyNotes }, null, 2);
     navigator.clipboard.writeText(payload).then(() => {
-      alert('학습 진도, 점수 및 자격증별 정리 노트 데이터가 클립보드에 복사되었습니다.');
+      alert('학습 진도, 점수 및 자격증별 정리 노트·문제풀이 데이터가 클립보드에 복사되었습니다.');
     }).catch(() => {
       prompt('아래 JSON을 복사해 주세요:', payload);
     });
@@ -967,7 +1365,9 @@ window.addEventListener('error', function(ev) {
       } else if (parsed && Array.isArray(parsed.exams) && parsed.exams.length > 0) {
         exams = parsed.exams;
         if (Array.isArray(parsed.customExams)) customExams = parsed.customExams;
-        if (parsed.studyNotes && typeof parsed.studyNotes === 'object') studyNotes = parsed.studyNotes;
+        if (parsed.studyNotes && typeof parsed.studyNotes === 'object') {
+          studyNotes = normalizeNotesMap(parsed.studyNotes);
+        }
       } else {
         throw new Error('Invalid schema');
       }
@@ -979,7 +1379,6 @@ window.addEventListener('error', function(ev) {
     }
   };
 
-  // Google Drive 동기화
   window.handleGoogleAuth = function() {
     if (!GOOGLE_CLIENT_ID) {
       alert('코드 상단의 GOOGLE_CLIENT_ID를 설정하면 Google Drive에 자동 저장됩니다. 현재는 브라우저 저장소 및 JSON 백업을 사용합니다.');
@@ -1020,7 +1419,7 @@ window.addEventListener('error', function(ev) {
       if (data && Array.isArray(data.exams)) {
         exams = data.exams;
         customExams = Array.isArray(data.customExams) ? data.customExams : [];
-        studyNotes = (data.studyNotes && typeof data.studyNotes === 'object') ? data.studyNotes : {};
+        studyNotes = normalizeNotesMap(data.studyNotes);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
         render();
         document.getElementById('drive-sync-status').textContent = '드라이브 동기화 완료';
