@@ -1520,16 +1520,20 @@ window.addEventListener('error', function(ev) {
     document.getElementById('drive-pull-btn').style.display = 'inline-block';
   };
 
-  window.saveToDrive = async function() {
-    if (!hasValidScriptUrl()) {
-      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
-      return;
-    }
-    try {
-      document.getElementById('drive-sync-status').textContent = '드라이브에 저장 중...';
-      const payload = { exams, customExams, studyNotes };
-      const res = await async function saveToDrive(payload) {
+window.saveToDrive = async function() {
+  if (!hasValidScriptUrl()) {
+    alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
+    return;
+  }
+
+  const statusEl = document.getElementById('drive-sync-status');
+
   try {
+    if (statusEl) {
+      statusEl.textContent = '드라이브에 저장 중...';
+    }
+
+    const payload = { exams, customExams, studyNotes };
     const params = new URLSearchParams();
     params.append('payload', JSON.stringify(payload));
 
@@ -1537,6 +1541,34 @@ window.addEventListener('error', function(ev) {
       method: 'POST',
       body: params
     });
+
+    const text = await res.text();
+    let result = null;
+    try {
+      result = JSON.parse(text);
+    } catch (_) {
+      result = null;
+    }
+
+    if (!res.ok || (result && result.ok === false)) {
+      throw new Error((result && result.error) || text || ('HTTP ' + res.status));
+    }
+
+    const timeLabel = new Date().toLocaleTimeString('ko-KR', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+    if (statusEl) {
+      statusEl.textContent = '드라이브 저장됨 (' + timeLabel + ')';
+    }
+    alert('Google Drive에 저장되었습니다.');
+  } catch (err) {
+    if (statusEl) {
+      statusEl.textContent = '저장 실패';
+    }
+    alert('저장 실패: ' + err.name + ' / ' + err.message);
+  }
+};
 
     const text = await res.text();
     alert('응답 내용: ' + text);
