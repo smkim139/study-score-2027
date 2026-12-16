@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2027 자격점수 10점 달성 로드맵 & 자격증별 정리 대시보드</title>
+<title>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</title>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <style>
   :root {
@@ -41,7 +41,7 @@
   .top-nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
   .nav-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: 0.15s; }
   .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .drive-status-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+  .storage-status-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
 
   .view-section { display: none; }
   .view-section.active { display: block; }
@@ -253,10 +253,10 @@
       <div class="subtitle">□ / ㅁ 문제 구분 · [계산문제] 구분 · ⭐ 다시 볼 문제 이동 · 2단 좁은여백 워드(.docx) 출력</div>
     </div>
     <div class="header-actions">
-      <button class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
-      <button class="btn-outline" onclick="exportBackup()">백업 JSON 복사</button>
-      <button class="btn-outline" onclick="openImportModal()">JSON 불러오기</button>
-      <button class="btn-outline btn-reset" onclick="resetData()">초기값 복원</button>
+      <button type="button" class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
+      <button type="button" class="btn-outline" onclick="exportBackup()">백업 JSON 복사</button>
+      <button type="button" class="btn-outline" onclick="openImportModal()">JSON 불러오기</button>
+      <button type="button" class="btn-outline btn-reset" onclick="resetData()">초기값 복원</button>
     </div>
   </header>
 
@@ -265,11 +265,8 @@
       <button type="button" class="nav-tab active" id="nav-roadmap" onclick="switchTopTab('roadmap')">📊 로드맵 &amp; 학습진도</button>
       <button type="button" class="nav-tab" id="nav-notes" onclick="switchTopTab('notes')">📚 자격증별 정리 &amp; 문제풀이</button>
     </div>
-    <div class="drive-status-group">
-      <span id="drive-sync-status">브라우저 저장 모드</span>
-      <button type="button" class="btn-outline" onclick="handleGoogleAuth()">Google Drive 연결</button>
-      <button type="button" class="btn-outline" id="drive-save-btn" onclick="saveToDrive()">드라이브 저장</button>
-      <button type="button" class="btn-outline" id="drive-pull-btn" style="display:none;" onclick="syncFromDrive()">드라이브 불러오기</button>
+    <div class="storage-status-group">
+      <span id="local-sync-status">브라우저 자동 저장 모드 · 기기 이동은 백업 JSON 활용</span>
     </div>
   </div>
 
@@ -482,8 +479,8 @@
     <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요. (로드맵 진도 및 자격증별 정리 노트·문제풀이 포함)</div>
     <textarea class="modal-textarea" id="import-textarea" placeholder='{"exams":[...], "customExams":[...], "studyNotes":{...}}'></textarea>
     <div class="modal-actions">
-      <button class="btn-outline" onclick="closeImportModal()">취소</button>
-      <button class="btn-primary" onclick="applyImport()">반영하기</button>
+      <button type="button" class="btn-outline" onclick="closeImportModal()">취소</button>
+      <button type="button" class="btn-primary" onclick="applyImport()">반영하기</button>
     </div>
   </div>
 </div>
@@ -531,8 +528,8 @@
       </div>
     </div>
     <div class="modal-actions">
-      <button class="btn-outline" onclick="closeAddExamModal()">취소</button>
-      <button class="btn-primary" onclick="addCustomExam()">추가하기</button>
+      <button type="button" class="btn-outline" onclick="closeAddExamModal()">취소</button>
+      <button type="button" class="btn-primary" onclick="addCustomExam()">추가하기</button>
     </div>
   </div>
 </div>
@@ -548,7 +545,6 @@ window.addEventListener('error', function(ev) {
 
 (function() {
   const STORAGE_KEY = 'cert_roadmap_2027_v12';
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwJwZyIf2Znuke_nrBGJM7nPWctkcH7ffdw-GrH_YL1nq_urUmduaMBNB5IGxRW6Vg/exec'; // 예: https://script.google.com/macros/s/AKfycb.../exec
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -878,10 +874,6 @@ window.addEventListener('error', function(ev) {
   let selectedNoteCertName = '';
   let entryMode = 'theory';
   let viewFilter = 'all';
-
-  function hasValidScriptUrl() {
-    return Boolean(APPS_SCRIPT_URL && APPS_SCRIPT_URL.indexOf('여기에_복사한_웹앱_URL_붙여넣기') !== 0 && /^https?:\/\//i.test(APPS_SCRIPT_URL.trim()));
-  }
 
   function getActiveExams() {
     const copy = JSON.parse(JSON.stringify(exams));
@@ -1452,10 +1444,14 @@ window.addEventListener('error', function(ev) {
     return `${t.month+1}/${t.date} 기록`;
   }
 
-  // 평소에는 브라우저 저장소에만 즉시 반영 (드라이브 저장 버튼 클릭 시에만 네트워크 전송)
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
+      const statusEl = document.getElementById('local-sync-status');
+      if (statusEl) {
+        const timeLabel = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        statusEl.textContent = `브라우저 저장됨 (${timeLabel}) · 기기 이동은 백업 JSON 활용`;
+      }
     } catch (e) {}
     render();
   }
@@ -1508,79 +1504,6 @@ window.addEventListener('error', function(ev) {
       alert('데이터를 성공적으로 불러왔습니다.');
     } catch (e) {
       alert('올바른 백업 JSON 형식이 아닙니다.');
-    }
-  };
-
-  window.handleGoogleAuth = function() {
-    if (!hasValidScriptUrl()) {
-      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
-      return;
-    }
-    document.getElementById('drive-sync-status').textContent = 'Apps Script 연결됨';
-    document.getElementById('drive-pull-btn').style.display = 'inline-block';
-  };
-
-  window.saveToDrive = async function() {
-    if (!hasValidScriptUrl()) {
-      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
-      return;
-    }
-
-    const statusEl = document.getElementById('drive-sync-status');
-
-    try {
-      if (statusEl) {
-        statusEl.textContent = '드라이브에 저장 중...';
-      }
-
-      const payload = { exams, customExams, studyNotes };
-      const params = new URLSearchParams();
-      params.append('payload', JSON.stringify(payload));
-
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        body: params
-      });
-
-      const timeLabel = new Date().toLocaleTimeString('ko-KR', {
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-      if (statusEl) {
-        statusEl.textContent = '드라이브 전송됨 (' + timeLabel + ')';
-      }
-      alert('Google Drive로 저장 요청을 보냈습니다. 드라이브 불러오기 또는 Apps Script 실행 로그에서 반영 여부를 확인해 주세요.');
-    } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = '전송 실패';
-      }
-      alert('전송 실패: ' + err.name + ' / ' + err.message);
-    }
-  };
-
-  window.syncFromDrive = async function() {
-    if (!hasValidScriptUrl()) {
-      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
-      return;
-    }
-    try {
-      document.getElementById('drive-sync-status').textContent = '드라이브에서 불러오는 중...';
-      const res = await fetch(APPS_SCRIPT_URL.trim(), { method: 'GET' });
-      const data = await res.json();
-      if (data && Array.isArray(data.exams) && data.exams.length > 0) {
-        exams = data.exams;
-        customExams = Array.isArray(data.customExams) ? data.customExams : [];
-        studyNotes = normalizeNotesMap(data.studyNotes);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
-        render();
-        document.getElementById('drive-sync-status').textContent = `드라이브 불러오기 완료 (${new Date().toLocaleTimeString('ko-KR')})`;
-      } else {
-        document.getElementById('drive-sync-status').textContent = '드라이브에 저장된 시험 데이터가 아직 없습니다.';
-      }
-    } catch (err) {
-      document.getElementById('drive-sync-status').textContent = '불러오기 실패 (권한/URL 확인)';
-      alert('드라이브 불러오기 중 오류가 발생했습니다: ' + err.message);
     }
   };
 
@@ -1797,7 +1720,7 @@ window.addEventListener('error', function(ev) {
             <option value="문제" ${t.unit === '문제' ? 'selected' : ''}>문제</option>
             <option value="강" ${t.unit === '강' ? 'selected' : ''}>강</option>
           </select>
-          <button class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('${examId}', '${trackKey}', ${step})">+${step}</button>
+          <button type="button" class="quick-add" title="오늘 분량 빠르게 추가" onclick="quickAddDone('${examId}', '${trackKey}', ${step})">+${step}</button>
         </div>
         <div class="rounds-row">
           <span class="rounds-badge">${rounds}회독 완료</span>
