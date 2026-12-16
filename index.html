@@ -1530,16 +1530,21 @@ window.addEventListener('error', function(ev) {
       const payload = { exams, customExams, studyNotes };
       const res = await async function saveToDrive(payload) {
   try {
-    await fetch(APPS_SCRIPT_URL, {
+    const params = new URLSearchParams();
+    params.append('payload', JSON.stringify(payload));
+
+    const res = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      body: JSON.stringify(payload)
+      body: params
     });
-    alert('전송 완료(no-cors). Google Drive 파일이나 Apps Script 실행 로그에 반영되었는지 확인해 주세요.');
+
+    const text = await res.text();
+    alert('응답 내용: ' + text);
   } catch (err) {
-    alert('no-cors에서도 실패: ' + err.name + ' / ' + err.message);
+    alert('저장 오류: ' + err.name + ' / ' + err.message);
   }
 }
+
 );
       const result = await res.json();
       if (result && result.ok) {
