@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>2027 자격점수 10점 달성 로드맵 대시보드</title>
+<title>2027 자격점수 10점 달성 로드맵 & 자격증별 정리 대시보드</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -28,13 +30,23 @@
   .err-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.85rem; }
   .err-banner.show { display: block; }
 
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
   h1 { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
   .subtitle { font-size: 0.86rem; color: var(--muted); }
   .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .btn-outline { background: #fff; border: 1px solid var(--border); padding: 7px 13px; border-radius: 8px; font-size: 0.82rem; font-weight: 600; color: var(--text); cursor: pointer; transition: 0.2s; }
   .btn-outline:hover { background: var(--primary-light); color: var(--primary); border-color: #bfdbfe; }
   .btn-reset:hover { background: #fee2e2; color: var(--danger); border-color: #fecaca; }
+
+  /* 최상위 메뉴 탭 */
+  .top-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+  .top-nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nav-tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: 0.15s; }
+  .nav-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .drive-status-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.8rem; color: var(--muted); }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; }
 
   .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
   .kpi-card { background: var(--card); border-radius: 14px; padding: 18px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); }
@@ -150,6 +162,27 @@
   .round-reset-btn:hover { color: var(--danger); border-color: #fecaca; }
   .last-log { font-size: 0.71rem; color: var(--muted); margin-top: 5px; text-align: right; }
 
+  /* 자격증별 정리 노트 메뉴 스타일 */
+  .cert-subtabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .cert-subtab { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+  .cert-subtab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .note-textarea { width: 100%; min-height: 150px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; line-height: 1.6; resize: vertical; background: #fff; color: var(--text); }
+  .note-textarea:focus { outline: none; border-color: var(--primary); }
+  .note-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .note-search { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; width: 240px; max-width: 100%; font-size: 0.84rem; }
+  .btn-docx { background: #1e40af; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+  .btn-docx:hover { background: #1d4ed8; }
+
+  details.toc-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  details.toc-card summary { padding: 13px 16px; font-weight: 700; font-size: 0.96rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #f8fafc; user-select: none; }
+  details.toc-card[open] summary { background: var(--primary-light); color: var(--primary); border-bottom: 1px solid var(--border); }
+  details.toc-card summary::before { content: '▶'; font-size: 0.72rem; margin-right: 10px; transition: transform 0.15s; }
+  details.toc-card[open] summary::before { transform: rotate(90deg); }
+  .toc-body { padding: 16px; white-space: pre-wrap; word-break: keep-all; font-size: 0.9rem; line-height: 1.65; }
+  .toc-sub-heading { font-weight: 700; color: #0f172a; margin-top: 10px; margin-bottom: 3px; padding-left: 8px; border-left: 3px solid var(--primary); }
+  .toc-meta { font-size: 0.75rem; color: var(--muted); font-weight: 500; margin-left: auto; margin-right: 10px; }
+  .toc-actions { padding: 8px 16px; border-top: 1px dashed var(--border); display: flex; justify-content: flex-end; gap: 6px; background: #fcfcfc; }
+
   .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
   .modal-box { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; padding: 20px; box-shadow: 0 12px 32px rgba(0,0,0,0.18); }
@@ -166,8 +199,8 @@
 
   <header>
     <div>
-      <h1>2027 자격점수 10점 달성 로드맵 & 학습 진도 대시보드</h1>
-      <div class="subtitle">GitHub Pages 배포용 · 같은 URL로 폰·태블릿 접속 시 각 기기 브라우저에 자동 저장되며 JSON으로 동기화할 수 있습니다.</div>
+      <h1>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</h1>
+      <div class="subtitle">로드맵·학습진도 관리와 자격증별 HWP 원문 누적 정리·2단 워드(.docx) 출력을 한 곳에서 관리합니다.</div>
     </div>
     <div class="header-actions">
       <button class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
@@ -177,94 +210,151 @@
     </div>
   </header>
 
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-label">현재 확정 점수</div>
-      <div class="kpi-value highlight" id="kpi-confirmed">5.5점</div>
-      <div class="kpi-sub">목표 10.0점까지 <strong id="kpi-remain">4.5점</strong> 남음</div>
+  <!-- 최상위 메뉴 바 -->
+  <div class="top-nav">
+    <div class="top-nav-tabs">
+      <button type="button" class="nav-tab active" id="nav-roadmap" onclick="switchTopTab('roadmap')">📊 로드맵 &amp; 학습진도</button>
+      <button type="button" class="nav-tab" id="nav-notes" onclick="switchTopTab('notes')">📚 자격증별 정리 노트</button>
     </div>
-    <div class="kpi-card">
-      <div class="kpi-label">발표 대기 점수</div>
-      <div class="kpi-value" id="kpi-pending">+0.5점</div>
-      <div class="kpi-sub">리눅스마스터 2차 (12/31 발표)</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">전체 학습 평균 진도율</div>
-      <div class="kpi-value success" id="kpi-study-avg">0%</div>
-      <div class="kpi-sub" id="kpi-study-sub">책 · 요약본 · 문제풀이 분량 기준</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">다음 핵심 일정</div>
-      <div class="kpi-value" style="font-size:1.15rem; padding-top:6px;" id="kpi-next-title">리눅스마스터 2차 합격·점수 발표 (+0.5점)</div>
-      <div class="kpi-sub" id="kpi-next-dday">D-16 (합격 시 확정 6.0점 (+0.5점))</div>
+    <div class="drive-status-group">
+      <span id="drive-sync-status">브라우저 저장 모드</span>
+      <button type="button" class="btn-outline" onclick="handleGoogleAuth()">Google Drive 연결</button>
+      <button type="button" class="btn-outline" id="drive-pull-btn" style="display:none;" onclick="syncFromDrive()">드라이브 불러오기</button>
     </div>
   </div>
 
-  <div class="progress-card">
-    <div class="progress-header">
-      <span>목표 점수 달성률 (기준: 10.0점 / 최대 트랙: 11.5점)</span>
-      <span id="progress-text">5.5 / 10.0점 (55%)</span>
+  <!-- 뷰 1: 기존 로드맵 & 학습진도 대시보드 -->
+  <div id="view-roadmap" class="view-section active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">현재 확정 점수</div>
+        <div class="kpi-value highlight" id="kpi-confirmed">5.5점</div>
+        <div class="kpi-sub">목표 10.0점까지 <strong id="kpi-remain">4.5점</strong> 남음</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">발표 대기 점수</div>
+        <div class="kpi-value" id="kpi-pending">+0.5점</div>
+        <div class="kpi-sub">리눅스마스터 2차 (12/31 발표)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">전체 학습 평균 진도율</div>
+        <div class="kpi-value success" id="kpi-study-avg">0%</div>
+        <div class="kpi-sub" id="kpi-study-sub">책 · 요약본 · 문제풀이 분량 기준</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">다음 핵심 일정</div>
+        <div class="kpi-value" style="font-size:1.15rem; padding-top:6px;" id="kpi-next-title">리눅스마스터 2차 합격·점수 발표 (+0.5점)</div>
+        <div class="kpi-sub" id="kpi-next-dday">D-16 (합격 시 확정 6.0점 (+0.5점))</div>
+      </div>
     </div>
-    <div class="bar-bg">
-      <div class="bar-confirmed" id="bar-confirmed" style="width: 45.8%"></div>
-      <div class="bar-pending" id="bar-pending" style="width: 4.2%"></div>
-      <div class="target-line" title="목표 10.0점 선"></div>
-    </div>
-    <div class="legend">
-      <span><i class="dot" style="background:#0055a5"></i>확정 점수</span>
-      <span><i class="dot" style="background:#93c5fd"></i>발표 대기</span>
-      <span><i class="dot" style="background:#d97706"></i>원서접수</span>
-      <span><i class="dot" style="background:#059669"></i>점수·합격 발표</span>
-      <span><i class="dot" style="background:#ef4444"></i>목표 기준선 (10.0점)</span>
-    </div>
-  </div>
 
-  <div class="main-grid">
-    <div>
-      <div class="panel">
-        <div class="cal-header">
-          <span style="font-weight:700; font-size:1.02rem;">시험 · 접수 달력</span>
-          <div class="cal-nav">
-            <button type="button" class="cal-btn" id="cal-prev-btn" onclick="changeMonth(-1)">◀</button>
-            <span class="cal-month-label" id="cal-month-label">2026년 12월</span>
-            <button type="button" class="cal-btn" id="cal-next-btn" onclick="changeMonth(1)">▶</button>
-            <button type="button" class="cal-btn" id="cal-today-btn" onclick="goToday()">Today</button>
+    <div class="progress-card">
+      <div class="progress-header">
+        <span>목표 점수 달성률 (기준: 10.0점 / 최대 트랙: 11.5점)</span>
+        <span id="progress-text">5.5 / 10.0점 (55%)</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-confirmed" id="bar-confirmed" style="width: 45.8%"></div>
+        <div class="bar-pending" id="bar-pending" style="width: 4.2%"></div>
+        <div class="target-line" title="목표 10.0점 선"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#0055a5"></i>확정 점수</span>
+        <span><i class="dot" style="background:#93c5fd"></i>발표 대기</span>
+        <span><i class="dot" style="background:#d97706"></i>원서접수</span>
+        <span><i class="dot" style="background:#059669"></i>점수·합격 발표</span>
+        <span><i class="dot" style="background:#ef4444"></i>목표 기준선 (10.0점)</span>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div>
+        <div class="panel">
+          <div class="cal-header">
+            <span style="font-weight:700; font-size:1.02rem;">시험 · 접수 달력</span>
+            <div class="cal-nav">
+              <button type="button" class="cal-btn" id="cal-prev-btn" onclick="changeMonth(-1)">◀</button>
+              <span class="cal-month-label" id="cal-month-label">2026년 12월</span>
+              <button type="button" class="cal-btn" id="cal-next-btn" onclick="changeMonth(1)">▶</button>
+              <button type="button" class="cal-btn" id="cal-today-btn" onclick="goToday()">Today</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+          <div class="cal-events-box" id="cal-month-events"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">다가오는 접수 · 시험 D-Day</div>
+          <div id="dday-list"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-title">기확보 자격증 (5.5점)</div>
+          <div class="held-list">
+            <span class="held-chip">석사 (1.5)</span>
+            <span class="held-chip">정보처리기사 (1.0)</span>
+            <span class="held-chip">농협PC 1급 (1.0)</span>
+            <span class="held-chip">ADsP (0.5)</span>
+            <span class="held-chip">외환전문역 1종 (0.5)</span>
+            <span class="held-chip">은행 FP (0.5)</span>
+            <span class="held-chip">ARPS (0.5)</span>
           </div>
         </div>
-        <div class="cal-grid" id="cal-grid"></div>
-        <div class="cal-events-box" id="cal-month-events"></div>
       </div>
 
-      <div class="panel">
-        <div class="panel-title">다가오는 접수 · 시험 D-Day</div>
-        <div id="dday-list"></div>
+      <div>
+        <div id="exam-cards-container"></div>
       </div>
+    </div>
+  </div>
 
-      <div class="panel" style="margin-bottom:0;">
-        <div class="panel-title">기확보 자격증 (5.5점)</div>
-        <div class="held-list">
-          <span class="held-chip">석사 (1.5)</span>
-          <span class="held-chip">정보처리기사 (1.0)</span>
-          <span class="held-chip">농협PC 1급 (1.0)</span>
-          <span class="held-chip">ADsP (0.5)</span>
-          <span class="held-chip">외환전문역 1종 (0.5)</span>
-          <span class="held-chip">은행 FP (0.5)</span>
-          <span class="held-chip">ARPS (0.5)</span>
-        </div>
+  <!-- 뷰 2: 자격증별 정리 노트 메뉴 -->
+  <div id="view-notes" class="view-section">
+    <div class="panel">
+      <div class="panel-title">
+        <span>자격증 선택 (각 자격증별 전용 정리 페이지)</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">매일 HWP에서 복사한 원문을 누적 저장하고 목차별로 접고 펼칠 수 있습니다.</span>
+      </div>
+      <div class="cert-subtabs" id="cert-note-subtabs"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <span id="note-editor-heading">리눅스마스터 2차 — 원문 정리 추가</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 동일 대목차는 기존 목차 아래 자동 이어붙이기</span>
+      </div>
+      <textarea id="note-raw-input" class="note-textarea" placeholder="HWP에서 정리한 내용을 복사(Ctrl+C)해 그대로 붙여넣으세요.
+
+자동 인식 목차 예시:
+1. 대목차 제목 (또는 제1장, Ⅰ., ■, [제목], ## 제목)
+가. 소목차 제목 (또는 (1), (가), 1), ### 제목)
+- 본문 내용은 요약 없이 원문 그대로 저장됩니다."></textarea>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+        <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 현재 자격증에 원문 누적 저장</button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('note-raw-input').value=''">입력창 비우기</button>
       </div>
     </div>
 
-    <div>
-      <div id="exam-cards-container"></div>
+    <div class="panel">
+      <div class="note-toolbar">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button type="button" class="btn-outline" onclick="toggleAllNoteSections(true)">전체 펼치기</button>
+          <button type="button" class="btn-outline" onclick="toggleAllNoteSections(false)">전체 접기</button>
+          <button type="button" class="btn-docx" onclick="exportCertNotesToDocx()">📄 워드(2단·좁은여백 .docx) 다운로드</button>
+        </div>
+        <input type="text" id="note-search-input" class="note-search" placeholder="이 자격증 노트 내 검색..." oninput="renderNotesSection()">
+      </div>
+      <div id="note-sections-container"></div>
     </div>
   </div>
 </div>
 
+<!-- 모달들 -->
 <div class="modal-backdrop" id="import-modal">
   <div class="modal-box">
     <div class="modal-title">백업 JSON 불러오기</div>
-    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요.</div>
-    <textarea class="modal-textarea" id="import-textarea" placeholder='{"exams":[...], "customExams":[...]}'></textarea>
+    <div class="modal-desc">다른 기기에서 '백업 JSON 복사'로 복사한 내용을 아래에 붙여넣고 반영을 누르세요. (로드맵 진도 및 자격증별 정리 노트 포함)</div>
+    <textarea class="modal-textarea" id="import-textarea" placeholder='{"exams":[...], "customExams":[...], "studyNotes":{...}}'></textarea>
     <div class="modal-actions">
       <button class="btn-outline" onclick="closeImportModal()">취소</button>
       <button class="btn-primary" onclick="applyImport()">반영하기</button>
@@ -276,7 +366,7 @@
   <div class="modal-box">
     <div class="modal-title">새 시험 직접 추가</div>
     <div class="modal-desc">
-      원하는 시험을 직접 입력해 로드맵 카드·달력·D-Day·점수 계산에 추가할 수 있습니다.
+      원하는 시험을 직접 입력해 로드맵 카드·달력·D-Day·점수 계산 및 자격증별 정리 탭에 추가할 수 있습니다.
     </div>
     <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px; font-size:0.84rem;">
       <div>
@@ -332,6 +422,8 @@ window.addEventListener('error', function(ev) {
 
 (function() {
   const STORAGE_KEY = 'cert_roadmap_2027_v7';
+  const GOOGLE_CLIENT_ID = ''; // Google Cloud OAuth 2.0 클라이언트 ID 입력 시 구글 드라이브 자동 동기화 활성화
+  const DRIVE_FILE_NAME = 'cert_roadmap_notes_2027.json';
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -465,6 +557,10 @@ window.addEventListener('error', function(ev) {
     { date: '2027-07-02', title: '[발표] 회계관리 1급 4차 점수·합격 발표', type: 'result', sub: '2027.07.02(금) 13:00' }
   ];
 
+  // 목차 자동 인식 규칙 (HWP 계층 패턴)
+  const MAJOR_HEADING_REGEX = /^(제\s*\d+\s*[장편절부]|[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+\.|[IVX]+\.|\d{1,2}\.(?!\d)\s*.+|[■◆▶★●]\s*.+|【.+】|\[.+\]|#{1,2}\s+.+)$/;
+  const SUB_HEADING_REGEX = /^([가-힣]\.\s*.+|\(\d+\)\s*.+|\([가-힣]\)\s*.+|\d{1,2}\)\s*.+|[○□▸▹-]\s*\[.+\]|###\s+.+)$/;
+
   function getTodayParts() {
     const now = new Date();
     return {
@@ -482,29 +578,36 @@ window.addEventListener('error', function(ev) {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].tracks) {
-          return { exams: parsed, customExams: [] };
+          return { exams: parsed, customExams: [], studyNotes: {} };
         }
         if (parsed && Array.isArray(parsed.exams)) {
           return {
             exams: parsed.exams,
-            customExams: Array.isArray(parsed.customExams) ? parsed.customExams : []
+            customExams: Array.isArray(parsed.customExams) ? parsed.customExams : [],
+            studyNotes: (parsed.studyNotes && typeof parsed.studyNotes === 'object') ? parsed.studyNotes : {}
           };
         }
       }
     } catch (e) {}
     return {
       exams: JSON.parse(JSON.stringify(DEFAULT_EXAMS)),
-      customExams: []
+      customExams: [],
+      studyNotes: {}
     };
   }
 
   const initialState = loadInitialState();
   let exams = initialState.exams;
+  let customExams = initialState.customExams || [];
+  let studyNotes = initialState.studyNotes || {};
+
   const initialToday = getTodayParts();
   let calYear = initialToday.year;
   let calMonth = initialToday.month;
-
-  let customExams = (initialState && Array.isArray(initialState.customExams)) ? initialState.customExams : [];
+  let activeTopTab = 'roadmap';
+  let selectedNoteCertName = '';
+  let googleAccessToken = null;
+  let driveFileId = null;
 
   function getActiveExams() {
     const copy = JSON.parse(JSON.stringify(exams));
@@ -516,11 +619,248 @@ window.addEventListener('error', function(ev) {
     return copy;
   }
 
+  function getNoteCertList() {
+    return getActiveExams().map(e => e.name);
+  }
+
+  function ensureSelectedNoteCert() {
+    const list = getNoteCertList();
+    if (!selectedNoteCertName || !list.includes(selectedNoteCertName)) {
+      selectedNoteCertName = list[0] || '리눅스마스터 2차';
+    }
+    if (!Array.isArray(studyNotes[selectedNoteCertName])) {
+      studyNotes[selectedNoteCertName] = [];
+    }
+  }
+
   function findExamById(id) {
     const baseFound = exams.find(e => e.id === id);
     if (baseFound) return baseFound;
     return customExams.find(e => e.id === id);
   }
+
+  window.switchTopTab = function(tabName) {
+    activeTopTab = tabName;
+    document.getElementById('nav-roadmap').classList.toggle('active', tabName === 'roadmap');
+    document.getElementById('nav-notes').classList.toggle('active', tabName === 'notes');
+    document.getElementById('view-roadmap').classList.toggle('active', tabName === 'roadmap');
+    document.getElementById('view-notes').classList.toggle('active', tabName === 'notes');
+    if (tabName === 'notes') {
+      ensureSelectedNoteCert();
+      renderNotesSection();
+    }
+  };
+
+  window.selectNoteCert = function(certName) {
+    selectedNoteCertName = certName;
+    ensureSelectedNoteCert();
+    renderNotesSection();
+  };
+
+  function parseHwpNotes(rawText) {
+    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    const sections = [];
+    let cur = null;
+    for (let line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed && !cur) continue;
+      if (MAJOR_HEADING_REGEX.test(trimmed)) {
+        if (cur) sections.push(cur);
+        cur = { title: trimmed.replace(/^#{1,2}\s+/, ''), lines: [] };
+      } else {
+        if (!cur) cur = { title: '일반 정리 원문', lines: [] };
+        cur.lines.push(line);
+      }
+    }
+    if (cur) sections.push(cur);
+    return sections;
+  }
+
+  window.appendStudyNote = function() {
+    ensureSelectedNoteCert();
+    const textarea = document.getElementById('note-raw-input');
+    const raw = textarea.value;
+    if (!raw.trim()) {
+      alert('붙여넣을 정리 내용을 입력해 주세요.');
+      return;
+    }
+    const parsed = parseHwpNotes(raw);
+    const list = studyNotes[selectedNoteCertName];
+    const nowLabel = new Date().toLocaleDateString('ko-KR');
+
+    parsed.forEach(sec => {
+      const body = sec.lines.join('\n').trim();
+      const matched = list.find(item => item.title.replace(/\s+/g, '') === sec.title.replace(/\s+/g, ''));
+      if (matched) {
+        matched.content = matched.content ? (matched.content + '\n\n' + body) : body;
+        matched.updatedAt = nowLabel;
+      } else {
+        list.push({
+          id: 'sec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: sec.title,
+          content: body,
+          updatedAt: nowLabel
+        });
+      }
+    });
+
+    textarea.value = '';
+    save();
+  };
+
+  window.toggleAllNoteSections = function(openState) {
+    document.querySelectorAll('#note-sections-container details.toc-card').forEach(d => {
+      d.open = openState;
+    });
+  };
+
+  window.editNoteSection = function(secId) {
+    ensureSelectedNoteCert();
+    const list = studyNotes[selectedNoteCertName];
+    const target = list.find(s => s.id === secId);
+    if (!target) return;
+    const edited = prompt(`[${target.title}] 원문 수정`, target.content);
+    if (edited !== null) {
+      target.content = edited;
+      target.updatedAt = new Date().toLocaleDateString('ko-KR');
+      save();
+    }
+  };
+
+  window.deleteNoteSection = function(secId) {
+    ensureSelectedNoteCert();
+    if (!confirm('이 목차의 정리 내용을 삭제하시겠습니까?')) return;
+    studyNotes[selectedNoteCertName] = studyNotes[selectedNoteCertName].filter(s => s.id !== secId);
+    save();
+  };
+
+  function formatNoteBodyHtml(content) {
+    return String(content || '').split('\n').map(line => {
+      const trimmed = line.trim();
+      const escaped = line
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      if (SUB_HEADING_REGEX.test(trimmed)) {
+        return `<div class="toc-sub-heading">${escaped}</div>`;
+      }
+      return escaped;
+    }).join('\n');
+  }
+
+  function renderNotesSection() {
+    ensureSelectedNoteCert();
+    const certs = getNoteCertList();
+    document.getElementById('note-editor-heading').textContent = `${selectedNoteCertName} — 원문 정리 추가`;
+
+    const subtabsEl = document.getElementById('cert-note-subtabs');
+    subtabsEl.innerHTML = certs.map(cert => {
+      const cnt = (studyNotes[cert] || []).length;
+      const activeClass = cert === selectedNoteCertName ? 'active' : '';
+      return `<button type="button" class="cert-subtab ${activeClass}" onclick="selectNoteCert('${cert.replace(/'/g, "\\'")}')">${cert} (${cnt})</button>`;
+    }).join('');
+
+    const keyword = (document.getElementById('note-search-input').value || '').trim().toLowerCase();
+    const list = studyNotes[selectedNoteCertName] || [];
+    const filtered = keyword
+      ? list.filter(s => s.title.toLowerCase().includes(keyword) || (s.content || '').toLowerCase().includes(keyword))
+      : list;
+
+    const container = document.getElementById('note-sections-container');
+    if (filtered.length === 0) {
+      container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">아직 ${selectedNoteCertName}에 저장된 정리 노트가 없습니다. 위 입력창에 HWP 내용을 붙여넣어 보세요.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(sec => `
+      <details class="toc-card" ${keyword ? 'open' : ''}>
+        <summary>
+          <span>${sec.title}</span>
+          <span class="toc-meta">수정: ${sec.updatedAt || '-'}</span>
+        </summary>
+        <div class="toc-body">${formatNoteBodyHtml(sec.content)}</div>
+        <div class="toc-actions">
+          <button type="button" class="btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="editNoteSection('${sec.id}')">원문 수정</button>
+          <button type="button" class="btn-outline btn-reset" style="padding:4px 10px; font-size:0.76rem;" onclick="deleteNoteSection('${sec.id}')">삭제</button>
+        </div>
+      </details>
+    `).join('');
+  }
+
+  // 2단 + 상하좌우 좁은 여백 워드(.docx) 다운로드
+  window.exportCertNotesToDocx = async function() {
+    ensureSelectedNoteCert();
+    const list = studyNotes[selectedNoteCertName] || [];
+    if (list.length === 0) {
+      alert(`${selectedNoteCertName}에 다운로드할 정리 내용이 없습니다.`);
+      return;
+    }
+    if (!window.docx) {
+      alert('워드 생성 라이브러리를 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+
+    const { Document, Packer, Paragraph, HeadingLevel, TextRun } = window.docx;
+    const children = [
+      new Paragraph({
+        text: `${selectedNoteCertName} 정리 노트`,
+        heading: HeadingLevel.TITLE,
+        spacing: { after: 140 }
+      })
+    ];
+
+    list.forEach(sec => {
+      children.push(new Paragraph({
+        text: sec.title,
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 140, after: 60 }
+      }));
+
+      String(sec.content || '').split('\n').forEach(line => {
+        const trimmed = line.trim();
+        if (SUB_HEADING_REGEX.test(trimmed)) {
+          children.push(new Paragraph({
+            text: trimmed,
+            heading: HeadingLevel.HEADING_2,
+            spacing: { before: 90, after: 40 }
+          }));
+        } else {
+          children.push(new Paragraph({
+            children: [new TextRun({ text: line, size: 18 })],
+            spacing: { after: 35 }
+          }));
+        }
+      });
+    });
+
+    const doc = new Document({
+      sections: [{
+        properties: {
+          page: {
+            margin: {
+              top: 720,    // 약 12.7mm (좁은 여백)
+              right: 720,
+              bottom: 720,
+              left: 720
+            }
+          },
+          column: {
+            count: 2,      // 2단 레이아웃
+            space: 280     // 단 간격
+          }
+        },
+        children
+      }]
+    });
+
+    const blob = await Packer.toBlob(doc);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${selectedNoteCertName}_2단정리노트_${new Date().toISOString().slice(0, 10)}.docx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   window.openAddExamModal = function() {
     document.getElementById('custom-exam-name').value = '';
@@ -566,6 +906,7 @@ window.addEventListener('error', function(ev) {
       }
     };
     customExams.push(newExam);
+    if (!Array.isArray(studyNotes[name])) studyNotes[name] = [];
     save();
     closeAddExamModal();
   };
@@ -583,23 +924,25 @@ window.addEventListener('error', function(ev) {
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
     } catch (e) {}
+    if (googleAccessToken) saveToDrive();
     render();
   }
 
   window.resetData = function() {
-    if (confirm('모든 시험 상태와 입력한 교재·학습 진도를 초기값으로 되돌리시겠습니까?')) {
+    if (confirm('모든 시험 상태, 학습 진도, 정리 노트를 초기값으로 되돌리시겠습니까?')) {
       exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
       customExams = [];
+      studyNotes = {};
       save();
     }
   };
 
   window.exportBackup = function() {
-    const payload = JSON.stringify({ exams, customExams }, null, 2);
+    const payload = JSON.stringify({ exams, customExams, studyNotes }, null, 2);
     navigator.clipboard.writeText(payload).then(() => {
-      alert('현재 학습 진도 및 점수 데이터가 클립보드에 복사되었습니다.');
+      alert('학습 진도, 점수 및 자격증별 정리 노트 데이터가 클립보드에 복사되었습니다.');
     }).catch(() => {
       prompt('아래 JSON을 복사해 주세요:', payload);
     });
@@ -624,6 +967,7 @@ window.addEventListener('error', function(ev) {
       } else if (parsed && Array.isArray(parsed.exams) && parsed.exams.length > 0) {
         exams = parsed.exams;
         if (Array.isArray(parsed.customExams)) customExams = parsed.customExams;
+        if (parsed.studyNotes && typeof parsed.studyNotes === 'object') studyNotes = parsed.studyNotes;
       } else {
         throw new Error('Invalid schema');
       }
@@ -634,6 +978,79 @@ window.addEventListener('error', function(ev) {
       alert('올바른 백업 JSON 형식이 아닙니다.');
     }
   };
+
+  // Google Drive 동기화
+  window.handleGoogleAuth = function() {
+    if (!GOOGLE_CLIENT_ID) {
+      alert('코드 상단의 GOOGLE_CLIENT_ID를 설정하면 Google Drive에 자동 저장됩니다. 현재는 브라우저 저장소 및 JSON 백업을 사용합니다.');
+      return;
+    }
+    if (!window.google || !google.accounts || !google.accounts.oauth2) {
+      alert('Google 인증 스크립트를 불러오는 중입니다.');
+      return;
+    }
+    const client = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: async (resp) => {
+        if (resp.access_token) {
+          googleAccessToken = resp.access_token;
+          document.getElementById('drive-sync-status').textContent = 'Google Drive 연결됨';
+          document.getElementById('drive-pull-btn').style.display = 'inline-block';
+          await window.syncFromDrive();
+        }
+      }
+    });
+    client.requestAccessToken();
+  };
+
+  window.syncFromDrive = async function() {
+    if (!googleAccessToken) return;
+    const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+    const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}`, {
+      headers: { Authorization: `Bearer ${googleAccessToken}` }
+    });
+    const searchData = await searchRes.json();
+    if (searchData.files && searchData.files.length > 0) {
+      driveFileId = searchData.files[0].id;
+      const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
+        headers: { Authorization: `Bearer ${googleAccessToken}` }
+      });
+      const data = await fileRes.json();
+      if (data && Array.isArray(data.exams)) {
+        exams = data.exams;
+        customExams = Array.isArray(data.customExams) ? data.customExams : [];
+        studyNotes = (data.studyNotes && typeof data.studyNotes === 'object') ? data.studyNotes : {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
+        render();
+        document.getElementById('drive-sync-status').textContent = '드라이브 동기화 완료';
+      }
+    } else {
+      await saveToDrive();
+    }
+  };
+
+  async function saveToDrive() {
+    if (!googleAccessToken) return;
+    const payload = { exams, customExams, studyNotes };
+    const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
+    const form = new FormData();
+    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+    form.append('file', new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+
+    const url = driveFileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+    const res = await fetch(url, {
+      method: driveFileId ? 'PATCH' : 'POST',
+      headers: { Authorization: `Bearer ${googleAccessToken}` },
+      body: form
+    });
+    const resData = await res.json();
+    if (resData.id) driveFileId = resData.id;
+    document.getElementById('drive-sync-status').textContent = `드라이브 저장됨 (${new Date().toLocaleTimeString('ko-KR')})`;
+  }
 
   window.updateStatus = function(id, newStatus) {
     const item = findExamById(id);
@@ -924,6 +1341,7 @@ window.addEventListener('error', function(ev) {
             <span class="exam-name">${e.name}</span>
             <span class="pts-pill ${e.pts === 0 ? 'zero' : ''}">${ptsText}</span>
             ${e.url && e.url !== '#' ? `<a class="link-btn" href="${e.url}" target="_blank" rel="noopener noreferrer">🔗 ${e.siteName} 접수</a>` : ''}
+            <button type="button" class="link-btn" style="border:none; cursor:pointer;" onclick="switchTopTab('notes'); selectNoteCert('${e.name.replace(/'/g, "\\'")}')">📝 정리노트</button>
             ${e.isCustom ? `<button type="button" class="btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteCustomExam('${e.id}')">삭제</button>` : ''}
           </div>
           <div class="exam-meta">
@@ -999,6 +1417,7 @@ window.addEventListener('error', function(ev) {
     });
 
     renderCalendar();
+    renderNotesSection();
   }
 
   const prevBtn = document.getElementById('cal-prev-btn');
