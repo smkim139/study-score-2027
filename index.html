@@ -1516,55 +1516,60 @@ window.addEventListener('error', function(ev) {
     }
   };
 
-  window.handleGoogleAuth = function() {
-    if (!GOOGLE_CLIENT_ID) {
-      alert('코드 상단의 GOOGLE_CLIENT_ID를 설정하면 Google Drive에 자동 저장됩니다. 현재는 브라우저 저장소 및 JSON 백업을 사용합니다.');
-      return;
-    }
-    if (!window.google || !google.accounts || !google.accounts.oauth2) {
-      alert('Google 인증 스크립트를 불러오는 중입니다.');
-      return;
-    }
-    const client = google.accounts.oauth2.initTokenClient({
-      client_id: GOOGLE_CLIENT_ID,
-      scope: 'https://www.googleapis.com/auth/drive.file',
-      callback: async (resp) => {
-        if (resp.access_token) {
-          googleAccessToken = resp.access_token;
-          document.getElementById('drive-sync-status').textContent = 'Google Drive 연결됨';
-          document.getElementById('drive-pull-btn').style.display = 'inline-block';
-          await window.syncFromDrive();
-        }
-      }
-    });
-    client.requestAccessToken();
-  };
+window.handleGoogleAuth = async function() {
+  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('여기에_복사한_웹앱_URL_붙여넣기') === 0) {
+    alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
+    return;
+  }
+  document.getElementById('drive-sync-status').textContent = 'Apps Script 연결됨';
+  document.getElementById('drive-pull-btn').style.display = 'inline-block';
+  await saveToDrive();
+};
 
-  window.syncFromDrive = async function() {
-    if (!googleAccessToken) return;
-    const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
-    const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}`, {
-      headers: { Authorization: `Bearer ${googleAccessToken}` }
-    });
-    const searchData = await searchRes.json();
-    if (searchData.files && searchData.files.length > 0) {
-      driveFileId = searchData.files[0].id;
-      const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${driveFileId}?alt=media`, {
-        headers: { Authorization: `Bearer ${googleAccessToken}` }
-      });
-      const data = await fileRes.json();
-      if (data && Array.isArray(data.exams)) {
-        exams = data.exams;
-        customExams = Array.isArray(data.customExams) ? data.customExams : [];
-        studyNotes = normalizeNotesMap(data.studyNotes);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
-        render();
-        document.getElementById('drive-sync-status').textContent = '드라이브 동기화 완료';
-      }
+window.syncFromDrive = async function() {
+  if (!APPS_SCRIPT_URL) return;
+  try {
+    document.getElementById('drive-sync-status').textContent = '드라이브에서 불러오는 중...';
+    const res = await fetch(APPS_SCRIPT_URL, { method: 'GET' });
+    const data = await res.json();
+    if (data && Array.isArray(data.exams) && data.exams.length > 0) {
+      exams = data.exams;
+      customExams = Array.isArray(data.customExams) ? data.customExams : [];
+      studyNotes = normalizeNotesMap(data.studyNotes);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
+      render();
+      document.getElementById('drive-sync-status').textContent = `드라이브 불러오기 완료 (${new Date().toLocaleTimeString('ko-KR')})`;
     } else {
-      await saveToDrive();
+      document.getElementById('drive-sync-status').textContent = '드라이브에 저장된 시험 데이터가 아직 없습니다.';
     }
-  };
+  } catch (err) {
+    document.getElementById('drive-sync-status').textContent = '불러오기 실패 (권한/URL 확인)';
+    alert('드라이브 불러오기 중 오류가 발생했습니다: ' + err.message);
+  }
+};
+
+async function saveToDrive() {
+  if (!APPS_SCRIPT_URL) return;
+  try {
+    document.getElementById('drive-sync-status').textContent = '드라이브에 저장 중...';
+    const payload = { exams, customExams, studyNotes };
+    // CORS 프리플라이트 문제를 피하기 위해 text/plain으로 전송
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload, null, 2)
+    });
+    const result = await res.json();
+    if (result && result.ok) {
+      document.getElementById('drive-sync-status').textContent = `드라이브 저장됨 (${new Date().toLocaleTimeString('ko-KR')})`;
+    } else {
+      throw new Error(result && result.error ? result.error : '저장 응답 오류');
+    }
+  } catch (err) {
+    document.getElementById('drive-sync-status').textContent = '드라이브 저장 실패';
+    alert('드라이브 저장 중 오류가 발생했습니다: ' + err.message);
+  }
+}
 
   async function saveToDrive() {
     if (!googleAccessToken) return;
