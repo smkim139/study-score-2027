@@ -180,6 +180,23 @@
   .btn-docx { background: #1e40af; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
   .btn-docx:hover { background: #1d4ed8; }
 
+  /* 대시보드 내 작성 매뉴얼 스타일 */
+  details.manual-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+  details.manual-card summary.manual-summary { padding: 12px 16px; font-weight: 800; font-size: 0.94rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; color: #0f172a; user-select: none; }
+  details.manual-card summary.manual-summary::before { content: '▶'; font-size: 0.72rem; margin-right: 8px; transition: transform 0.15s; }
+  details.manual-card[open] summary.manual-summary::before { transform: rotate(90deg); }
+  .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 16px; background: #fff; }
+  @media (max-width: 820px) { .manual-grid { grid-template-columns: 1fr; } }
+  .manual-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fafbff; font-size: 0.81rem; }
+  .manual-box h4 { font-size: 0.9rem; font-weight: 800; color: var(--primary); margin-bottom: 8px; }
+  .manual-box p.m-sub { font-weight: 700; color: #334155; margin: 8px 0 4px; font-size: 0.79rem; }
+  .manual-table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 0.76rem; }
+  .manual-table th, .manual-table td { border: 1px solid var(--border); padding: 5px 7px; text-align: left; vertical-align: top; }
+  .manual-table th { background: #eef2ff; color: #1e293b; font-weight: 700; }
+  .manual-ul { padding-left: 16px; margin: 4px 0 6px; color: #334155; }
+  .manual-ul li { margin-bottom: 3px; }
+  .manual-code { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 7px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.73rem; white-space: pre-wrap; margin-top: 6px; line-height: 1.45; }
+
   details.part-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
   details.part-card.revisit-card { border-color: #fcd34d; }
   details.part-card summary.part-summary { padding: 14px 16px; font-weight: 800; font-size: 1.02rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #eef2ff; color: #312e81; user-select: none; }
@@ -358,19 +375,75 @@
         <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 원문 그대로 누적 저장</span>
       </div>
 
+      <!-- 대시보드 내 본문작성 · 문제작성 매뉴얼 -->
+      <details class="manual-card" open>
+        <summary class="manual-summary">📘 본문작성 · 문제작성 매뉴얼 (클릭하여 접기/펼치기)</summary>
+        <div class="manual-grid">
+          <div class="manual-box">
+            <h4>1. 본문(이론 정리) 작성 매뉴얼</h4>
+            <p class="m-sub">• 부 구분: <code>제 1 부</code>, <code>1 부</code>, <code>PART 1</code> 등으로 시작하면 대분류 카드로 분리</p>
+            <p class="m-sub">• 제목 위계 (1~3단계)</p>
+            <table class="manual-table">
+              <thead>
+                <tr><th>구분</th><th>인식 기호/패턴</th><th>예시</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>제목 1단계</strong></td><td>제1장·편, Ⅰ~X., 1., 【...】, #</td><td><code>1. 재무보고 개념체계</code></td></tr>
+                <tr><td><strong>제목 2단계</strong></td><td>제1절·관, 가., ##</td><td><code>가. 질적특성</code></td></tr>
+                <tr><td><strong>제목 3단계</strong></td><td><strong>ㅁ, □, ■, ▢, ▣</strong>, (1), (가), 1), 가), ###</td><td><code>ㅁ 신뢰성 구성요소</code></td></tr>
+              </tbody>
+            </table>
+            <p class="m-sub">• 본문 위계 (1~5단계)</p>
+            <ul class="manual-ul">
+              <li><strong>1단계:</strong> <strong>ㅇ, ○, ●, ◯, ⚪</strong> 또는 일반 줄</li>
+              <li><strong>2단계:</strong> <code>-</code>, <code>·</code>, <code>•</code>, <code>▪</code>, <code>▫</code>, <code>*</code> 또는 앞 공백 2칸+</li>
+              <li><strong>3단계:</strong> <code>①~⑳</code> 또는 앞 공백 4칸+</li>
+              <li><strong>4단계:</strong> <code>㉠~㉯</code>, <code>ㄱ)~ㅎ)</code> 또는 앞 공백 6칸+</li>
+              <li><strong>5단계:</strong> <code>※</code>, <code>참고</code>, <code>비고</code> 또는 앞 공백 8칸+</li>
+            </ul>
+            <div class="manual-code">1. 재무보고 개념체계
+ㅁ 신뢰성 설명
+ㅇ 신뢰가능한 정보여야 함
+ - 표현의 충실성: 경제적 실질을 충실히 표현
+  ① 중립성 포함
+※ 적시성은 목적적합성 요소</div>
+          </div>
+
+          <div class="manual-box">
+            <h4>2. 문제풀이(1차/2차) 작성 매뉴얼</h4>
+            <ul class="manual-ul">
+              <li><strong>문제 시작 구분:</strong> 줄 앞이 <strong><code>□</code></strong> 또는 <strong><code>ㅁ</code></strong>이면 새 문제로 분리합니다.</li>
+              <li><strong>메일 상단 헤더 자동 제외:</strong> 첫 <code>□</code> / <code>ㅁ</code> 이전의 <code>답장 / 메일 제목 / 보낸사람 / 날짜</code> 등은 자동으로 무시합니다.</li>
+              <li><strong>계산문제 자동 구분:</strong> 제목에 <strong><code>[계산문제]</code></strong>가 있으면 <strong>계산문제</strong>, 없으면 <strong>일반 고르기 문제</strong>로 분류합니다.</li>
+              <li><strong>다시 볼 문제 이동:</strong> 카드의 <code>☆</code> / <code>★</code> 버튼을 누르면 <strong>⭐ 다시 볼 문제</strong>에 모입니다.</li>
+            </ul>
+            <div class="manual-code">□ 재무보고 질적특성 중 신뢰성 설명
+ - 신뢰성 => 표현의 충실성, 검증가능성, 중립성
+ - 적시에 제공 => 목적적합성 (신뢰성과 무관)
+
+□ [계산문제] 직전연도 자산총계 구하기
+ - 직전연도 자산총계 = 직전 자본총계 + 부채총계
+ - 현금배당: 자본총계 감소 / 무상감자: 자본총계 변동 X</div>
+          </div>
+        </div>
+      </details>
+
       <div class="mode-pills">
         <button type="button" class="mode-pill active" id="mode-theory" onclick="setEntryMode('theory')">📖 이론 정리 (부·3단계제목·5단계본문)</button>
         <button type="button" class="mode-pill" id="mode-q1" onclick="setEntryMode('q1')">✍️ 1차 문제풀이 (전체 문제 정리)</button>
         <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복오답)</button>
       </div>
 
-      <textarea id="note-raw-input" class="note-textarea" placeholder="이론 정리: 'ㅁ/□'는 제목 3단계, 'ㅇ/○'는 본문 1단계로 인식됩니다.
-문제풀이: 문제는 '□' 또는 'ㅁ'으로 시작해 주세요. 계산문제는 '□ [계산문제]'로 시작하면 계산문제로 구분됩니다.
+      <textarea id="note-raw-input" class="note-textarea" placeholder="문제풀이: 줄 앞에 '□' 또는 'ㅁ'으로 시작하세요. 계산문제는 '□ [계산문제]'로 쓰면 계산문제로 구분됩니다.
+이론정리: 'ㅁ/□'는 제목 3단계, 'ㅇ/○'는 본문 1단계로 인식됩니다.
 
 예시:
-ㅁ 소제목 (제목 3단계)
-ㅇ 본문 내용 (본문 1단계)
- - 하위 항목"></textarea>
+□ 재무보고 목적
+ - 경영자 : 재무제표 작성, 보고 일차적 책임
+ - 합리적 투자, 신용의사결정 도움
+
+□ [계산문제] 직전연도 자산총계 구하기
+ - 직전연도 자산총계 = 직전 자본총계 + 부채총계"></textarea>
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
         <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 현재 자격증에 원문 누적 저장</button>
         <button type="button" class="btn-outline" onclick="document.getElementById('note-raw-input').value=''">입력창 비우기</button>
@@ -476,7 +549,7 @@ window.addEventListener('error', function(ev) {
 });
 
 (function() {
-  const STORAGE_KEY = 'cert_roadmap_2027_v10';
+  const STORAGE_KEY = 'cert_roadmap_2027_v11';
   const GOOGLE_CLIENT_ID = '';
   const DRIVE_FILE_NAME = 'cert_roadmap_notes_2027.json';
   const BASE_SCORE = 5.5;
@@ -612,9 +685,16 @@ window.addEventListener('error', function(ev) {
     { date: '2027-07-02', title: '[발표] 회계관리 1급 4차 점수·합격 발표', type: 'result', sub: '2027.07.02(금) 13:00' }
   ];
 
-  // ========================================================
+  // 공백/전각공백/캐리지리턴 정규화 헬퍼
+  function normalizeTextLines(rawText) {
+    return String(rawText || '')
+      .replace(/\u00A0/g, ' ')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n');
+  }
+
   // 이론 정리: ㅁ(글자/문자) = 제목 3단계, ㅇ(글자/문자) = 본문 1단계
-  // ========================================================
   const PART_REGEX = /^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+|Part\s*\d+)(\s|$|:|\.)/i;
   const TITLE_L1_REGEX = /^(제\s*\d+\s*[장편]|Ⅰ\.|II\.|III\.|IV\.|V\.|VI\.|VII\.|VIII\.|IX\.|X\.|\d{1,2}\.(?!\d)\s*.+|【.+】|#\s+.+)$/;
   const TITLE_L2_REGEX = /^(제\s*\d+\s*[절관]|[가-힣]\.(?!\d)\s*.+|##\s+.+)$/;
@@ -633,17 +713,18 @@ window.addEventListener('error', function(ev) {
   }
 
   function classifyLine(rawLine) {
-    const trimmed = rawLine.trim();
-    if (!trimmed) return { type: 'empty', text: rawLine };
+    const cleanLine = String(rawLine || '').replace(/\u00A0/g, ' ');
+    const trimmed = cleanLine.trim();
+    if (!trimmed) return { type: 'empty', text: cleanLine };
     if (PART_REGEX.test(trimmed)) return { type: 'part', text: trimmed };
     if (TITLE_L1_REGEX.test(trimmed)) return { type: 'h1', text: trimmed.replace(/^#\s+/, '') };
     if (TITLE_L2_REGEX.test(trimmed)) return { type: 'h2', text: trimmed.replace(/^##\s+/, '') };
     if (TITLE_L3_REGEX.test(trimmed)) return { type: 'h3', text: trimmed.replace(/^###\s+/, '') };
-    return { type: 'body', level: classifyBodyLine(rawLine), text: rawLine };
+    return { type: 'body', level: classifyBodyLine(cleanLine), text: cleanLine };
   }
 
   function parseHwpByParts(rawText) {
-    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    const lines = normalizeTextLines(rawText);
     const parts = [];
     let currentPart = null;
 
@@ -675,19 +756,17 @@ window.addEventListener('error', function(ev) {
     return parts;
   }
 
-  // ========================================================
-  // 문제풀이: '□' 또는 'ㅁ' 으로 시작하는 문제 구분 & '[계산문제]' 구분
-  // ========================================================
+  // 문제풀이: 줄 앞이 '□' 또는 'ㅁ'이면 새 문제로 분리 & '[계산문제]' 구분
   function isProblemMarkerLine(trimmed) {
-    return /^[□ㅁ](\s|$|\[)/.test(trimmed);
+    return /^[□ㅁ]/.test(trimmed);
   }
 
   function isCalcProblemTitle(title) {
-    return /^[□ㅁ]\s*\[계산문제\]/i.test(String(title || '').trim());
+    return /^[□ㅁ]\s*\[\s*계산문제\s*\]/i.test(String(title || '').replace(/\u00A0/g, ' ').trim());
   }
 
   function parseProblemEntries(rawText, roundKey) {
-    const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+    const lines = normalizeTextLines(rawText);
     const blocks = [];
     let cur = null;
 
@@ -909,6 +988,9 @@ window.addEventListener('error', function(ev) {
         return;
       }
       certBucket.problems = certBucket.problems.concat(parsedProbs);
+      if (viewFilter === 'theory' || viewFilter === 'revisit') {
+        window.setViewFilter('all');
+      }
     }
 
     textarea.value = '';
@@ -937,7 +1019,7 @@ window.addEventListener('error', function(ev) {
     if (!target) return;
     const edited = prompt(`[${target.partTitle}] 원문 수정`, (target.contentLines || []).join('\n'));
     if (edited !== null) {
-      target.contentLines = edited.replace(/\r\n/g, '\n').split('\n');
+      target.contentLines = normalizeTextLines(edited);
       target.updatedAt = new Date().toLocaleDateString('ko-KR');
       save();
     }
@@ -958,8 +1040,8 @@ window.addEventListener('error', function(ev) {
     const combined = [target.title || '', ...(target.contentLines || [])].join('\n');
     const edited = prompt('문제 정리 원문 수정', combined);
     if (edited !== null) {
-      const splitLines = edited.replace(/\r\n/g, '\n').split('\n');
-      target.title = splitLines[0] || target.title;
+      const splitLines = normalizeTextLines(edited);
+      target.title = (splitLines[0] || target.title).trim();
       target.contentLines = splitLines.slice(1);
       target.probType = isCalcProblemTitle(target.title) ? 'calc' : 'general';
       target.updatedAt = new Date().toLocaleDateString('ko-KR');
@@ -1073,7 +1155,6 @@ window.addEventListener('error', function(ev) {
 
     const filteredProbs = bucket.problems.filter(prob => {
       if (viewFilter === 'theory') return false;
-      if (viewFilter === 'all' && prob.starred) return false;
       if (viewFilter === 'q1' && prob.round !== 'q1') return false;
       if (viewFilter === 'q2' && prob.round !== 'q2') return false;
       const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
@@ -1108,7 +1189,7 @@ window.addEventListener('error', function(ev) {
 
     if (filteredParts.length > 0) {
       html += filteredParts.map(part => `
-        <details class="part-card" ${keyword ? 'open' : ''}>
+        <details class="part-card" open>
           <summary class="part-summary">
             <span>📖 ${escapeHtml(part.partTitle)}</span>
             <span class="part-meta">수정: ${part.updatedAt || '-'}</span>
