@@ -1537,36 +1537,25 @@ window.addEventListener('error', function(ev) {
       const params = new URLSearchParams();
       params.append('payload', JSON.stringify(payload));
 
-      const res = await fetch(APPS_SCRIPT_URL, {
+      await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
+        mode: 'no-cors',
         body: params
       });
-
-      const text = await res.text();
-      let result = null;
-      try {
-        result = JSON.parse(text);
-      } catch (_) {
-        result = null;
-      }
-
-      if (!res.ok || (result && result.ok === false)) {
-        throw new Error((result && result.error) || text || ('HTTP ' + res.status));
-      }
 
       const timeLabel = new Date().toLocaleTimeString('ko-KR', {
         hour: '2-digit',
         minute: '2-digit'
       });
       if (statusEl) {
-        statusEl.textContent = '드라이브 저장됨 (' + timeLabel + ')';
+        statusEl.textContent = '드라이브 전송됨 (' + timeLabel + ')';
       }
-      alert('Google Drive에 저장되었습니다.');
+      alert('Google Drive로 저장 요청을 보냈습니다. 드라이브 불러오기 또는 Apps Script 실행 로그에서 반영 여부를 확인해 주세요.');
     } catch (err) {
       if (statusEl) {
-        statusEl.textContent = '저장 실패';
+        statusEl.textContent = '전송 실패';
       }
-      alert('저장 실패: ' + err.name + ' / ' + err.message);
+      alert('전송 실패: ' + err.name + ' / ' + err.message);
     }
   };
 
