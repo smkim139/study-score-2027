@@ -1528,11 +1528,19 @@ window.addEventListener('error', function(ev) {
     try {
       document.getElementById('drive-sync-status').textContent = '드라이브에 저장 중...';
       const payload = { exams, customExams, studyNotes };
-      const res = await fetch(APPS_SCRIPT_URL.trim(), {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload, null, 2)
-      });
+      const res = await async function saveToDrive(payload) {
+  try {
+    await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      body: JSON.stringify(payload)
+    });
+    alert('전송 완료(no-cors). Google Drive 파일이나 Apps Script 실행 로그에 반영되었는지 확인해 주세요.');
+  } catch (err) {
+    alert('no-cors에서도 실패: ' + err.name + ' / ' + err.message);
+  }
+}
+);
       const result = await res.json();
       if (result && result.ok) {
         document.getElementById('drive-pull-btn').style.display = 'inline-block';
