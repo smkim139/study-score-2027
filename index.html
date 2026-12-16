@@ -250,7 +250,7 @@
   <header>
     <div>
       <h1>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</h1>
-      <div class="subtitle">□ / ㅁ 문제 구분 · [계산문제] 구분 · ⭐ 다시 볼 문제 이동 · 2단 좁은여백 워드(.docx) 출력</div>
+      <div class="subtitle">2단 좁은여백 워드(.docx) 출력 · 브라우저 자동 저장</div>
     </div>
     <div class="header-actions">
       <button type="button" class="btn-outline" id="add-custom-exam-btn" onclick="openAddExamModal()">+ 시험 직접 추가</button>
@@ -360,7 +360,7 @@
     <div class="panel">
       <div class="panel-title">
         <span>자격증 선택</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론: ㅁ/□(제목3단계) · ㅇ/○(본문1단계) / 문제: □·ㅁ 구분 · 별표(★) → 다시 볼 문제</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론: ㅁ/□(제목3단계) · ㅇ/○(본문1단계) / 문제: □·ㅁ 시작 · 별표(★) → 다시 볼 문제</span>
       </div>
       <div class="cert-subtabs" id="cert-note-subtabs"></div>
     </div>
@@ -407,9 +407,9 @@
           <div class="manual-box">
             <h4>2. 문제풀이(1차/2차) 작성 매뉴얼</h4>
             <ul class="manual-ul">
-              <li><strong>문제 시작 구분:</strong> 줄 앞이 <strong><code>□</code></strong> 또는 <strong><code>ㅁ</code></strong>이면 새 문제로 분리합니다.</li>
+              <li><strong>문제 시작:</strong> 줄 앞이 <strong><code>□</code></strong> 또는 <strong><code>ㅁ</code></strong>이면 새 항목으로 분리합니다.</li>
               <li><strong>메일 상단 헤더 자동 제외:</strong> 첫 <code>□</code> / <code>ㅁ</code> 이전의 <code>답장 / 메일 제목 / 보낸사람 / 날짜</code> 등은 자동으로 무시합니다.</li>
-              <li><strong>계산문제 자동 구분:</strong> 제목에 <strong><code>[계산문제]</code></strong>가 있으면 <strong>계산문제</strong>, 없으면 <strong>일반 고르기 문제</strong>로 분류합니다.</li>
+              <li><strong>계산/일반 표시:</strong> 제목에 <strong><code>[계산문제]</code></strong>가 있으면 계산분류로, 없으면 일반분류로 표시됩니다.</li>
               <li><strong>다시 볼 문제 이동:</strong> 카드의 <code>☆</code> / <code>★</code> 버튼을 누르면 <strong>⭐ 다시 볼 문제</strong>에 모입니다.</li>
             </ul>
             <div class="manual-code">□ 재무보고 질적특성 중 신뢰성 설명
@@ -425,11 +425,11 @@
 
       <div class="mode-pills">
         <button type="button" class="mode-pill active" id="mode-theory" onclick="setEntryMode('theory')">📖 이론 정리 (부·3단계제목·5단계본문)</button>
-        <button type="button" class="mode-pill" id="mode-q1" onclick="setEntryMode('q1')">✍️ 1차 문제풀이 (전체 문제 정리)</button>
-        <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복오답)</button>
+        <button type="button" class="mode-pill" id="mode-q1" onclick="setEntryMode('q1')">✍️ 1차 문제풀이 (전체 정리)</button>
+        <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복)</button>
       </div>
 
-      <textarea id="note-raw-input" class="note-textarea" placeholder="문제풀이: 줄 앞에 '□' 또는 'ㅁ'으로 시작하세요. 계산문제는 '□ [계산문제]'로 쓰면 계산문제로 구분됩니다.
+      <textarea id="note-raw-input" class="note-textarea" placeholder="줄 앞에 '□' 또는 'ㅁ'으로 시작하세요. '[계산문제]' 표기 시 계산분류로 표시됩니다.
 이론정리: 'ㅁ/□'는 제목 3단계, 'ㅇ/○'는 본문 1단계로 인식됩니다.
 
 예시:
@@ -453,8 +453,8 @@
           <button type="button" class="filter-pill" id="filter-theory" onclick="setViewFilter('theory')">이론 정리</button>
           <button type="button" class="filter-pill" id="filter-q1" onclick="setViewFilter('q1')">1차 문제풀이</button>
           <button type="button" class="filter-pill" id="filter-q2" onclick="setViewFilter('q2')">2차 문제풀이</button>
-          <button type="button" class="filter-pill" id="filter-general" onclick="setViewFilter('general')">일반문제만</button>
-          <button type="button" class="filter-pill" id="filter-calc" onclick="setViewFilter('calc')">계산문제만</button>
+          <button type="button" class="filter-pill" id="filter-general" onclick="setViewFilter('general')">일반만</button>
+          <button type="button" class="filter-pill" id="filter-calc" onclick="setViewFilter('calc')">계산만</button>
         </div>
         <input type="text" id="note-search-input" class="note-search" placeholder="키워드 검색..." oninput="renderNotesSection()">
       </div>
@@ -544,7 +544,7 @@ window.addEventListener('error', function(ev) {
 });
 
 (function() {
-  const STORAGE_KEY = 'cert_roadmap_2027_v12';
+  const STORAGE_KEY = 'cert_roadmap_2027_v13';
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -972,7 +972,7 @@ window.addEventListener('error', function(ev) {
     } else {
       const parsedProbs = parseProblemEntries(raw, entryMode);
       if (parsedProbs.length === 0) {
-        alert("'□' 또는 'ㅁ'으로 시작하는 문제를 찾지 못했습니다. 문제 시작 줄 앞에 '□'나 'ㅁ'을 넣어 주세요.");
+        alert("'□' 또는 'ㅁ'으로 시작하는 항목을 찾지 못했습니다. 시작 줄 앞에 '□'나 'ㅁ'을 넣어 주세요.");
         return;
       }
       certBucket.problems = certBucket.problems.concat(parsedProbs);
@@ -1026,7 +1026,7 @@ window.addEventListener('error', function(ev) {
     const target = list.find(p => p.id === probId);
     if (!target) return;
     const combined = [target.title || '', ...(target.contentLines || [])].join('\n');
-    const edited = prompt('문제 정리 원문 수정', combined);
+    const edited = prompt('정리 원문 수정', combined);
     if (edited !== null) {
       const splitLines = normalizeTextLines(edited);
       target.title = (splitLines[0] || target.title).trim();
@@ -1039,7 +1039,7 @@ window.addEventListener('error', function(ev) {
 
   window.deleteProblemItem = function(probId) {
     ensureSelectedNoteCert();
-    if (!confirm('이 문제 정리 항목을 삭제하시겠습니까?')) return;
+    if (!confirm('이 정리 항목을 삭제하시겠습니까?')) return;
     studyNotes[selectedNoteCertName].problems = studyNotes[selectedNoteCertName].problems.filter(p => p.id !== probId);
     save();
   };
@@ -1073,7 +1073,7 @@ window.addEventListener('error', function(ev) {
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <button type="button" class="star-btn ${isStarred ? 'active' : ''}" title="${isStarred ? '다시 볼 문제에서 빼기' : '다시 볼 문제로 이동'}" onclick="toggleProblemStar('${prob.id}')">${isStarred ? '★' : '☆'}</button>
             <span class="prob-badge round">${roundLabel}</span>
-            <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산문제' : '일반 고르기'}</span>
+            <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산' : '일반'}</span>
             <span class="prob-title">${escapeHtml(prob.title)}</span>
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
@@ -1120,13 +1120,13 @@ window.addEventListener('error', function(ev) {
     if (viewFilter === 'revisit') {
       const filteredRevisit = revisitAll.filter(p => matchesKeyword(p.title, p.contentLines));
       if (filteredRevisit.length === 0) {
-        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">다시 볼 문제로 이동된 문제가 없습니다. 문제 카드의 ☆ 별표를 눌러 이동해 보세요.</div>`;
+        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">다시 볼 문제로 이동된 항목이 없습니다. 카드의 ☆ 별표를 눌러 이동해 보세요.</div>`;
         return;
       }
       container.innerHTML = `
         <details class="part-card revisit-card" open>
           <summary class="part-summary">
-            <span>⭐ 다시 볼 문제 (${filteredRevisit.length}문항)</span>
+            <span>⭐ 다시 볼 문제 (${filteredRevisit.length}건)</span>
           </summary>
           <div class="part-body">
             ${filteredRevisit.map(renderProbCard).join('')}
@@ -1166,7 +1166,7 @@ window.addEventListener('error', function(ev) {
       html += `
         <details class="part-card revisit-card" open>
           <summary class="part-summary">
-            <span>⭐ 다시 볼 문제 (${filteredRevisitForAll.length}문항)</span>
+            <span>⭐ 다시 볼 문제 (${filteredRevisitForAll.length}건)</span>
           </summary>
           <div class="part-body">
             ${filteredRevisitForAll.map(renderProbCard).join('')}
@@ -1203,18 +1203,18 @@ window.addEventListener('error', function(ev) {
         return `
           <details class="part-card" ${defaultOpen || keyword ? 'open' : ''}>
             <summary class="part-summary">
-              <span>${groupTitle} (총 ${items.length}문항 · 일반 ${genItems.length} / 계산 ${calcItems.length})</span>
+              <span>${groupTitle} (총 ${items.length}건 · 일반 ${genItems.length} / 계산 ${calcItems.length})</span>
             </summary>
             <div class="part-body">
-              ${genItems.length > 0 ? `<div class="h-level-1">일반 고르기 문제 (${genItems.length})</div>${genItems.map(renderProbCard).join('')}` : ''}
-              ${calcItems.length > 0 ? `<div class="h-level-1" style="background:#fef3c7; color:#92400e; border-left-color:#d97706;">계산문제 (${calcItems.length})</div>${calcItems.map(renderProbCard).join('')}` : ''}
+              ${genItems.length > 0 ? `<div class="h-level-1">일반 (${genItems.length})</div>${genItems.map(renderProbCard).join('')}` : ''}
+              ${calcItems.length > 0 ? `<div class="h-level-1" style="background:#fef3c7; color:#92400e; border-left-color:#d97706;">계산 (${calcItems.length})</div>${calcItems.map(renderProbCard).join('')}` : ''}
             </div>
           </details>
         `;
       };
 
-      html += renderProbGroup('✍️ 1차 문제풀이 (전체 문제 정리)', q1List, true);
-      html += renderProbGroup('🎯 2차 문제풀이 (1회독·정리 후 오답·계산·반복오답)', q2List, true);
+      html += renderProbGroup('✍️ 1차 문제풀이 (전체 정리)', q1List, true);
+      html += renderProbGroup('🎯 2차 문제풀이 (1회독·정리 후 오답·계산·반복)', q2List, true);
     }
 
     container.innerHTML = html;
@@ -1328,8 +1328,8 @@ window.addEventListener('error', function(ev) {
         }));
 
         const typesMeta = [
-          { tKey: 'general', tLabel: '일반 고르기 문제' },
-          { tKey: 'calc', tLabel: '계산문제' }
+          { tKey: 'general', tLabel: '일반' },
+          { tKey: 'calc', tLabel: '계산' }
         ];
         typesMeta.forEach(tm => {
           const tItems = rItems.filter(p => {
