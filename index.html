@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>2027 자격점수 10점 달성 로드맵 & 자격증별 정리 대시보드</title>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
 <style>
   :root {
@@ -180,7 +179,6 @@
   .btn-docx { background: #1e40af; color: #fff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
   .btn-docx:hover { background: #1d4ed8; }
 
-  /* 대시보드 내 작성 매뉴얼 스타일 */
   details.manual-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
   details.manual-card summary.manual-summary { padding: 12px 16px; font-weight: 800; font-size: 0.94rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: #f1f5f9; color: #0f172a; user-select: none; }
   details.manual-card summary.manual-summary::before { content: '▶'; font-size: 0.72rem; margin-right: 8px; transition: transform 0.15s; }
@@ -270,6 +268,7 @@
     <div class="drive-status-group">
       <span id="drive-sync-status">브라우저 저장 모드</span>
       <button type="button" class="btn-outline" onclick="handleGoogleAuth()">Google Drive 연결</button>
+      <button type="button" class="btn-outline" id="drive-save-btn" onclick="saveToDrive()">드라이브 저장</button>
       <button type="button" class="btn-outline" id="drive-pull-btn" style="display:none;" onclick="syncFromDrive()">드라이브 불러오기</button>
     </div>
   </div>
@@ -295,7 +294,7 @@
       <div class="kpi-card">
         <div class="kpi-label">다음 핵심 일정</div>
         <div class="kpi-value" style="font-size:1.15rem; padding-top:6px;" id="kpi-next-title">리눅스마스터 2차 합격·점수 발표 (+0.5점)</div>
-        <div class="kpi-sub" id="kpi-next-dday">D-16 (합격 시 확정 6.0점 (+0.5점))</div>
+        <div class="kpi-sub" id="kpi-next-dday">D-15 (합격 시 확정 6.0점 (+0.5점))</div>
       </div>
     </div>
 
@@ -375,7 +374,6 @@
         <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 원문 그대로 누적 저장</span>
       </div>
 
-      <!-- 대시보드 내 본문작성 · 문제작성 매뉴얼 -->
       <details class="manual-card" open>
         <summary class="manual-summary">📘 본문작성 · 문제작성 매뉴얼 (클릭하여 접기/펼치기)</summary>
         <div class="manual-grid">
@@ -549,10 +547,8 @@ window.addEventListener('error', function(ev) {
 });
 
 (function() {
-  const STORAGE_KEY = 'cert_roadmap_2027_v11';
-  const GOOGLE_CLIENT_ID = '';
-  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyrlcrk8F7PqjnTlKgsJ6W9p6Q4T4ClFudzd3Yp5svgTlbVIklWluey0AmWR0uY2Q/exec';
-  const DRIVE_FILE_NAME = 'cert_roadmap_notes_2027.json';
+  const STORAGE_KEY = 'cert_roadmap_2027_v12';
+  const APPS_SCRIPT_URL = '여기에_복사한_웹앱_URL_붙여넣기'; // 예: https://script.google.com/macros/s/AKfycb.../exec
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -686,7 +682,6 @@ window.addEventListener('error', function(ev) {
     { date: '2027-07-02', title: '[발표] 회계관리 1급 4차 점수·합격 발표', type: 'result', sub: '2027.07.02(금) 13:00' }
   ];
 
-  // 공백/전각공백/캐리지리턴 정규화 헬퍼
   function normalizeTextLines(rawText) {
     return String(rawText || '')
       .replace(/\u00A0/g, ' ')
@@ -695,7 +690,6 @@ window.addEventListener('error', function(ev) {
       .split('\n');
   }
 
-  // 이론 정리: ㅁ(글자/문자) = 제목 3단계, ㅇ(글자/문자) = 본문 1단계
   const PART_REGEX = /^(제\s*\d+\s*부|\d+\s*부|PART\s*\d+|Part\s*\d+)(\s|$|:|\.)/i;
   const TITLE_L1_REGEX = /^(제\s*\d+\s*[장편]|Ⅰ\.|II\.|III\.|IV\.|V\.|VI\.|VII\.|VIII\.|IX\.|X\.|\d{1,2}\.(?!\d)\s*.+|【.+】|#\s+.+)$/;
   const TITLE_L2_REGEX = /^(제\s*\d+\s*[절관]|[가-힣]\.(?!\d)\s*.+|##\s+.+)$/;
@@ -757,7 +751,6 @@ window.addEventListener('error', function(ev) {
     return parts;
   }
 
-  // 문제풀이: 줄 앞이 '□' 또는 'ㅁ'이면 새 문제로 분리 & '[계산문제]' 구분
   function isProblemMarkerLine(trimmed) {
     return /^[□ㅁ]/.test(trimmed);
   }
@@ -885,8 +878,10 @@ window.addEventListener('error', function(ev) {
   let selectedNoteCertName = '';
   let entryMode = 'theory';
   let viewFilter = 'all';
-  let googleAccessToken = null;
-  let driveFileId = null;
+
+  function hasValidScriptUrl() {
+    return Boolean(APPS_SCRIPT_URL && APPS_SCRIPT_URL.indexOf('여기에_복사한_웹앱_URL_붙여넣기') !== 0 && /^https?:\/\//i.test(APPS_SCRIPT_URL.trim()));
+  }
 
   function getActiveExams() {
     const copy = JSON.parse(JSON.stringify(exams));
@@ -1457,11 +1452,11 @@ window.addEventListener('error', function(ev) {
     return `${t.month+1}/${t.date} 기록`;
   }
 
+  // 평소에는 브라우저 저장소에만 즉시 반영 (드라이브 저장 버튼 클릭 시에만 네트워크 전송)
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
     } catch (e) {}
-    if (googleAccessToken) saveToDrive();
     render();
   }
 
@@ -1516,82 +1511,65 @@ window.addEventListener('error', function(ev) {
     }
   };
 
-window.handleGoogleAuth = async function() {
-  if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf('여기에_복사한_웹앱_URL_붙여넣기') === 0) {
-    alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
-    return;
-  }
-  document.getElementById('drive-sync-status').textContent = 'Apps Script 연결됨';
-  document.getElementById('drive-pull-btn').style.display = 'inline-block';
-  await saveToDrive();
-};
-
-window.syncFromDrive = async function() {
-  if (!APPS_SCRIPT_URL) return;
-  try {
-    document.getElementById('drive-sync-status').textContent = '드라이브에서 불러오는 중...';
-    const res = await fetch(APPS_SCRIPT_URL, { method: 'GET' });
-    const data = await res.json();
-    if (data && Array.isArray(data.exams) && data.exams.length > 0) {
-      exams = data.exams;
-      customExams = Array.isArray(data.customExams) ? data.customExams : [];
-      studyNotes = normalizeNotesMap(data.studyNotes);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
-      render();
-      document.getElementById('drive-sync-status').textContent = `드라이브 불러오기 완료 (${new Date().toLocaleTimeString('ko-KR')})`;
-    } else {
-      document.getElementById('drive-sync-status').textContent = '드라이브에 저장된 시험 데이터가 아직 없습니다.';
+  window.handleGoogleAuth = function() {
+    if (!hasValidScriptUrl()) {
+      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
+      return;
     }
-  } catch (err) {
-    document.getElementById('drive-sync-status').textContent = '불러오기 실패 (권한/URL 확인)';
-    alert('드라이브 불러오기 중 오류가 발생했습니다: ' + err.message);
-  }
-};
+    document.getElementById('drive-sync-status').textContent = 'Apps Script 연결됨';
+    document.getElementById('drive-pull-btn').style.display = 'inline-block';
+  };
 
-async function saveToDrive() {
-  if (!APPS_SCRIPT_URL) return;
-  try {
-    document.getElementById('drive-sync-status').textContent = '드라이브에 저장 중...';
-    const payload = { exams, customExams, studyNotes };
-    // CORS 프리플라이트 문제를 피하기 위해 text/plain으로 전송
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload, null, 2)
-    });
-    const result = await res.json();
-    if (result && result.ok) {
-      document.getElementById('drive-sync-status').textContent = `드라이브 저장됨 (${new Date().toLocaleTimeString('ko-KR')})`;
-    } else {
-      throw new Error(result && result.error ? result.error : '저장 응답 오류');
+  window.saveToDrive = async function() {
+    if (!hasValidScriptUrl()) {
+      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
+      return;
     }
-  } catch (err) {
-    document.getElementById('drive-sync-status').textContent = '드라이브 저장 실패';
-    alert('드라이브 저장 중 오류가 발생했습니다: ' + err.message);
-  }
-}
+    try {
+      document.getElementById('drive-sync-status').textContent = '드라이브에 저장 중...';
+      const payload = { exams, customExams, studyNotes };
+      const res = await fetch(APPS_SCRIPT_URL.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload, null, 2)
+      });
+      const result = await res.json();
+      if (result && result.ok) {
+        document.getElementById('drive-pull-btn').style.display = 'inline-block';
+        document.getElementById('drive-sync-status').textContent = `드라이브 저장됨 (${new Date().toLocaleTimeString('ko-KR')})`;
+      } else {
+        throw new Error(result && result.error ? result.error : '저장 응답 오류');
+      }
+    } catch (err) {
+      document.getElementById('drive-sync-status').textContent = '드라이브 저장 실패';
+      alert('드라이브 저장 중 오류가 발생했습니다: ' + err.message);
+    }
+  };
 
-  async function saveToDrive() {
-    if (!googleAccessToken) return;
-    const payload = { exams, customExams, studyNotes };
-    const metadata = { name: DRIVE_FILE_NAME, mimeType: 'application/json' };
-    const form = new FormData();
-    form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
-    form.append('file', new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-
-    const url = driveFileId
-      ? `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=multipart`
-      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-
-    const res = await fetch(url, {
-      method: driveFileId ? 'PATCH' : 'POST',
-      headers: { Authorization: `Bearer ${googleAccessToken}` },
-      body: form
-    });
-    const resData = await res.json();
-    if (resData.id) driveFileId = resData.id;
-    document.getElementById('drive-sync-status').textContent = `드라이브 저장됨 (${new Date().toLocaleTimeString('ko-KR')})`;
-  }
+  window.syncFromDrive = async function() {
+    if (!hasValidScriptUrl()) {
+      alert('코드 상단의 APPS_SCRIPT_URL에 Google Apps Script 웹 앱 URL을 먼저 넣어주세요.');
+      return;
+    }
+    try {
+      document.getElementById('drive-sync-status').textContent = '드라이브에서 불러오는 중...';
+      const res = await fetch(APPS_SCRIPT_URL.trim(), { method: 'GET' });
+      const data = await res.json();
+      if (data && Array.isArray(data.exams) && data.exams.length > 0) {
+        exams = data.exams;
+        customExams = Array.isArray(data.customExams) ? data.customExams : [];
+        studyNotes = normalizeNotesMap(data.studyNotes);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ exams, customExams, studyNotes }));
+        render();
+        document.getElementById('drive-sync-status').textContent = `드라이브 불러오기 완료 (${new Date().toLocaleTimeString('ko-KR')})`;
+      } else {
+        document.getElementById('drive-sync-status').textContent = '드라이브에 저장된 시험 데이터가 아직 없습니다.';
+      }
+    } catch (err) {
+      document.getElementById('drive-sync-status').textContent = '불러오기 실패 (권한/URL 확인)';
+      alert('드라이브 불러오기 중 오류가 발생했습니다: ' + err.message);
+    }
+  };
 
   window.updateStatus = function(id, newStatus) {
     const item = findExamById(id);
