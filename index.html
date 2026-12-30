@@ -1573,7 +1573,10 @@ window.addEventListener('error', function(ev) {
         <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산' : '일반'}</span>
         ${isWrong ? '<span class="prob-badge" style="background:#fee2e2;color:#b91c1c;">오답</span>' : ''}
         <span class="prob-title">${escapeHtml(prob.title || '제목 없는 문제')}</span></div>
-        <button type="button" class="btn-primary" style="padding:5px 10px;font-size:.76rem;white-space:nowrap;" onclick="startCbtPractice('${prob.id}')">풀기</button></div></div>`;
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button type="button" class="btn-outline" style="padding:5px 9px;font-size:.76rem;white-space:nowrap;" onclick="editProblemItem('${prob.id}')">수정</button>
+          <button type="button" class="btn-primary" style="padding:5px 10px;font-size:.76rem;white-space:nowrap;" onclick="startCbtPractice('${prob.id}')">풀기</button>
+        </div></div></div>`;
   }
 
   window.startCbtPractice = function(problemId, shuffle = false) {
