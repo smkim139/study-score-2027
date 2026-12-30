@@ -1645,7 +1645,7 @@ window.addEventListener('error', function(ev) {
     if (revisitFilterBtn) {
       revisitFilterBtn.textContent = `⭐ 별표 문제 (${revisitAll.length})`;
       const wrongFilterBtn = document.getElementById('filter-wrong');
-      if (wrongFilterBtn) wrongFilterBtn.textContent = `오답 문제 (${wrongAll.length})`;
+      if (wrongFilterBtn) wrongFilterBtn.textContent = `오답 재시험 (${wrongAll.length})`;
     }
 
     const keyword = (document.getElementById('note-search-input').value || '').trim().toLowerCase();
