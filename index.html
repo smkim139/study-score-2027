@@ -211,6 +211,20 @@
   details.part-card summary.part-summary::before { content: '▶'; font-size: 0.75rem; margin-right: 10px; transition: transform 0.15s; }
   details.part-card[open] summary.part-summary::before { transform: rotate(90deg); }
   .part-body { padding: 14px 16px; background: #fafbff; }
+  .theory-node { border:1px solid var(--border); border-radius:9px; margin:8px 0; background:#fff; overflow:hidden; }
+  .theory-node.level-1 { border-left:4px solid var(--primary); }
+  .theory-node.level-2 { margin-left:12px; border-left:3px solid var(--accent); }
+  .theory-node.level-3 { margin-left:22px; border-left:2px solid var(--purple); }
+  .theory-node>summary { cursor:pointer; padding:9px 11px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:750; list-style:none; background:#f8fafc; }
+  .theory-node>summary::-webkit-details-marker { display:none; }
+  .theory-node-body { padding:10px 12px; border-top:1px solid var(--border); }
+  .theory-node-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .theory-status,.problem-study-row select { border:1px solid var(--border); border-radius:6px; padding:4px 6px; font-size:.72rem; background:#fff; color:var(--text); }
+  .theory-star { border:0; background:transparent; color:#d97706; font-size:1rem; cursor:pointer; }
+  .theory-view-toggle { display:flex; flex-wrap:wrap; gap:7px; margin:0 0 12px; }
+  .theory-view-toggle button { border:1px solid var(--border); background:#fff; color:var(--text); padding:6px 11px; border-radius:7px; font-size:.78rem; font-weight:700; cursor:pointer; }
+  .theory-view-toggle button.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .problem-study-row { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:8px 0; font-size:.75rem; color:var(--muted); }
 
   .h-level-1 { font-size: 1rem; font-weight: 800; color: var(--primary); margin: 12px 0 6px; padding: 5px 10px; background: var(--primary-light); border-left: 4px solid var(--primary); border-radius: 4px; }
   .h-level-2 { font-size: 0.93rem; font-weight: 700; color: #0f172a; margin: 10px 0 4px 8px; padding-left: 8px; border-left: 3px solid var(--accent); }
@@ -376,7 +390,7 @@
     <div class="panel">
       <div class="panel-title">
         <span>자격증 선택</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론: ㅁ/□(제목3단계) · ㅇ/○(본문1단계) / 문제: □·ㅁ 시작 · 별표(★) → 다시 볼 문제</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">이론: 교재 목차 자동 분류 + 원문 보기 · 문제: 1차/2차 및 학습 상태 관리</span>
       </div>
       <div class="cert-subtabs" id="cert-note-subtabs"></div>
     </div>
@@ -384,7 +398,7 @@
     <div class="panel">
       <div class="panel-title">
         <span id="note-editor-heading">신용분석사 1차 — 정리 입력</span>
-        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">요약 없음 · 원문 그대로 누적 저장</span>
+        <span style="font-size:0.78rem; color:var(--muted); font-weight:500;">목차별 구조화 · 원문 보존 · 중복 저장 확인</span>
       </div>
 
       <details class="manual-card" open>
@@ -456,7 +470,8 @@
 □ [계산문제] 직전연도 자산총계 구하기
  - 직전연도 자산총계 = 직전 자본총계 + 부채총계"></textarea>
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-        <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 현재 자격증에 원문 누적 저장</button>
+        <button type="button" class="btn-primary" onclick="appendStudyNote()">+ 붙여넣은 내용 저장</button>
+        <button type="button" class="btn-outline" onclick="addTheorySection()">목차 직접 추가</button>
         <button type="button" class="btn-outline" onclick="document.getElementById('note-raw-input').value=''">입력창 비우기</button>
       </div>
     </div>
@@ -466,6 +481,7 @@
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button type="button" class="filter-pill active" id="filter-all" onclick="setViewFilter('all')">전체 보기</button>
           <button type="button" class="filter-pill star-pill" id="filter-revisit" onclick="setViewFilter('revisit')">⭐ 다시 볼 문제</button>
+          <button type="button" class="filter-pill" id="filter-review" onclick="setViewFilter('review')">복습 필요</button>
           <button type="button" class="filter-pill" id="filter-theory" onclick="setViewFilter('theory')">이론 정리</button>
           <button type="button" class="filter-pill" id="filter-q1" onclick="setViewFilter('q1')">1차 문제풀이</button>
           <button type="button" class="filter-pill" id="filter-q2" onclick="setViewFilter('q2')">2차 문제풀이</button>
@@ -483,6 +499,10 @@
         <button type="button" class="btn-docx" onclick="exportCertNotesToDocx()">📄 워드(2단·좁은여백 .docx) 다운로드</button>
       </div>
 
+      <div id="theory-view-toggle" class="theory-view-toggle">
+        <button type="button" class="active" data-mode="tree" onclick="setTheoryDisplayMode('tree')">목차별 보기</button>
+        <button type="button" data-mode="original" onclick="setTheoryDisplayMode('original')">원문 전체 보기</button>
+      </div>
       <div id="note-sections-container"></div>
     </div>
   </div>
@@ -819,6 +839,8 @@ window.addEventListener('error', function(ev) {
           title: b.title,
           contentLines: b.lines,
           starred: false,
+          studyStatus: 'unseen',
+          theoryPartId: '',
           updatedAt: nowLabel
         };
       })
@@ -844,7 +866,7 @@ window.addEventListener('error', function(ev) {
     return {
       theory: Array.isArray(rawCertData.theory) ? rawCertData.theory : [],
       problems: Array.isArray(rawCertData.problems)
-        ? rawCertData.problems.map(p => Object.assign({ starred: false }, p))
+        ? rawCertData.problems.map(p => Object.assign({ starred: false, studyStatus: 'unseen', theoryPartId: '' }, p))
         : []
     };
   }
@@ -905,6 +927,7 @@ window.addEventListener('error', function(ev) {
   let selectedNoteCertName = '';
   let entryMode = 'theory';
   let viewFilter = 'all';
+  let theoryDisplayMode = 'tree';
   let cloudClient = null;
   let cloudUser = null;
   let cloudReady = false;
@@ -1114,7 +1137,7 @@ window.addEventListener('error', function(ev) {
 
   window.setViewFilter = function(flt) {
     viewFilter = flt;
-    ['all', 'revisit', 'theory', 'q1', 'q2', 'general', 'calc'].forEach(k => {
+    ['all', 'revisit', 'review', 'theory', 'q1', 'q2', 'general', 'calc'].forEach(k => {
       const el = document.getElementById('filter-' + k);
       if (el) el.classList.toggle('active', k === flt);
     });
@@ -1139,18 +1162,19 @@ window.addEventListener('error', function(ev) {
         const normKey = p.partTitle.replace(/\s+/g, '').toLowerCase();
         const matched = certBucket.theory.find(item => (item.partTitle || '').replace(/\s+/g, '').toLowerCase() === normKey);
         if (matched) {
-          if (matched.contentLines.length > 0 && p.contentLines.length > 0) {
-            matched.contentLines.push('');
+          const choice = prompt('[' + p.partTitle + '] 기존 정리 내용이 있습니다.\\n1: 기존 내용 뒤에 추가\\n2: 기존 내용 교체\\n3: 별도 항목으로 저장\\n취소: 건너뛰기', '1');
+          if (choice === '1') {
+            matched.contentLines = (matched.contentLines || []).concat([''], p.contentLines);
+            matched.updatedAt = nowLabel;
+          } else if (choice === '2') {
+            matched.contentLines = p.contentLines;
+            matched.updatedAt = nowLabel;
+            matched.nodeStates = {};
+          } else if (choice === '3') {
+            certBucket.theory.push({ id:p.id, partTitle:p.partTitle + ' (추가 정리)', contentLines:p.contentLines, updatedAt:nowLabel, nodeStates:{} });
           }
-          matched.contentLines = matched.contentLines.concat(p.contentLines);
-          matched.updatedAt = nowLabel;
         } else {
-          certBucket.theory.push({
-            id: p.id,
-            partTitle: p.partTitle,
-            contentLines: p.contentLines,
-            updatedAt: nowLabel
-          });
+          certBucket.theory.push({ id:p.id, partTitle:p.partTitle, contentLines:p.contentLines, updatedAt:nowLabel, nodeStates:{} });
         }
       });
     } else {
@@ -1247,10 +1271,118 @@ window.addEventListener('error', function(ev) {
     }).join('');
   }
 
+  function buildTheoryTree(part) {
+    const roots = [], stack = [], lines = part.contentLines || [];
+    lines.forEach((line, index) => {
+      const info = classifyLine(line);
+      if (['h1','h2','h3'].includes(info.type)) {
+        const level = Number(info.type.slice(1));
+        const node = { title:info.text, level, start:index, end:lines.length-1, contentLines:[], children:[], key:'' };
+        while (stack.length && stack[stack.length-1].level >= level) { stack[stack.length-1].end=index-1; stack.pop(); }
+        const parent = stack.length ? stack[stack.length-1] : null;
+        node.key = (parent ? parent.key + ' > ' : '') + info.text;
+        if (parent) parent.children.push(node); else roots.push(node);
+        stack.push(node);
+      } else {
+        const parent = stack.length ? stack[stack.length-1] : null;
+        if (parent) parent.contentLines.push(line);
+        else {
+          const last = roots[roots.length-1];
+          if (last && last.type === 'text') { last.contentLines.push(line); last.end=index; }
+          else roots.push({type:'text',contentLines:[line],start:index,end:index,children:[],key:'본문 '+index});
+        }
+      }
+    });
+    while (stack.length) stack.pop().end=lines.length-1;
+    return roots;
+  }
+  function theoryNodeMatches(node, keyword) {
+    if (!keyword) return true;
+    return ((node.title || '') + '\\n' + (node.contentLines || []).join('\\n')).toLowerCase().includes(keyword) ||
+      (node.children || []).some(child => theoryNodeMatches(child, keyword));
+  }
+  function renderTheoryNode(part, node, keyword) {
+    if (node.type === 'text') return '<div class="theory-node-body">' + renderLinesHtml(node.contentLines) + '</div>';
+    if (!theoryNodeMatches(node, keyword)) return '';
+    const state = (part.nodeStates || {})[node.key] || {};
+    const status = state.status || 'unseen', safeKey = encodeURIComponent(node.key);
+    const labels = {unseen:'미학습',learning:'학습 중',review:'재확인',wrong:'오답',mastered:'숙지'};
+    return `<details class="theory-node level-${node.level}" open>
+      <summary><span>${escapeHtml(node.title)}</span>
+        <span class="theory-node-actions" onclick="event.stopPropagation()">
+          <button type="button" class="theory-star" title="중요 개념 표시" onclick="toggleTheoryStar('${part.id}','${safeKey}')">${state.starred ? '★' : '☆'}</button>
+          <select class="theory-status" aria-label="이론 학습 상태" onchange="setTheoryNodeStatus('${part.id}','${safeKey}',this.value)">
+            ${Object.keys(labels).map(k => `<option value="${k}" ${status===k?'selected':''}>${labels[k]}</option>`).join('')}
+          </select>
+          <button type="button" class="btn-outline" style="padding:3px 7px;font-size:.7rem" onclick="editTheoryNode('${part.id}','${safeKey}')">수정</button>
+        </span>
+      </summary>
+      <div class="theory-node-body">${renderLinesHtml(node.contentLines)}${(node.children||[]).map(child=>renderTheoryNode(part,child,keyword)).join('')}</div>
+    </details>`;
+  }
+  window.setTheoryDisplayMode = function(mode) {
+    theoryDisplayMode = mode === 'original' ? 'original' : 'tree';
+    const wrap = document.getElementById('theory-view-toggle');
+    if (wrap) wrap.querySelectorAll('button').forEach(btn=>btn.classList.toggle('active',btn.dataset.mode===theoryDisplayMode));
+    renderNotesSection();
+  };
+  window.setTheoryNodeStatus = function(partId, encodedKey, status) {
+    ensureSelectedNoteCert();
+    const part=studyNotes[selectedNoteCertName].theory.find(p=>p.id===partId); if(!part)return;
+    part.nodeStates=part.nodeStates||{};
+    const key=decodeURIComponent(encodedKey);
+    part.nodeStates[key]=Object.assign({},part.nodeStates[key],{status,updatedAt:new Date().toLocaleDateString('ko-KR')});
+    save();
+  };
+  window.toggleTheoryStar = function(partId, encodedKey) {
+    ensureSelectedNoteCert();
+    const part=studyNotes[selectedNoteCertName].theory.find(p=>p.id===partId); if(!part)return;
+    part.nodeStates=part.nodeStates||{};
+    const key=decodeURIComponent(encodedKey);
+    part.nodeStates[key]=Object.assign({},part.nodeStates[key],{starred:!((part.nodeStates[key]||{}).starred)});
+    save();
+  };
+  function findTheoryNode(nodes,key) {
+    for(const node of nodes||[]) { if(node.key===key)return node; const found=findTheoryNode(node.children,key); if(found)return found; }
+    return null;
+  }
+  window.editTheoryNode = function(partId, encodedKey) {
+    ensureSelectedNoteCert();
+    const part=studyNotes[selectedNoteCertName].theory.find(p=>p.id===partId); if(!part)return;
+    const node=findTheoryNode(buildTheoryTree(part),decodeURIComponent(encodedKey)); if(!node)return;
+    const current=(part.contentLines||[]).slice(node.start,node.end+1);
+    const edited=prompt('선택한 목차의 원문 수정',current.join('\\n')); if(edited===null)return;
+    part.contentLines.splice(node.start,node.end-node.start+1,...normalizeTextLines(edited));
+    part.updatedAt=new Date().toLocaleDateString('ko-KR'); save();
+  };
+  window.addTheorySection = function() {
+    ensureSelectedNoteCert();
+    const title=prompt('추가할 목차 제목을 입력하세요. 예: 제2장 재무제표 분석'); if(!title||!title.trim())return;
+    const body=prompt('해당 목차의 정리 내용을 입력하세요. 비워두고 나중에 수정해도 됩니다.','');
+    studyNotes[selectedNoteCertName].theory.push({
+      id:'part_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
+      partTitle:title.trim(),contentLines:body?normalizeTextLines(body):[],
+      updatedAt:new Date().toLocaleDateString('ko-KR'),nodeStates:{}
+    });
+    viewFilter='theory'; save();
+  };
+  window.updateProblemStudyStatus = function(probId,status) {
+    ensureSelectedNoteCert();
+    const target=studyNotes[selectedNoteCertName].problems.find(p=>p.id===probId); if(!target)return;
+    target.studyStatus=status; target.updatedAt=new Date().toLocaleDateString('ko-KR'); save();
+  };
+  window.linkProblemTheory = function(probId,partId) {
+    ensureSelectedNoteCert();
+    const target=studyNotes[selectedNoteCertName].problems.find(p=>p.id===probId); if(!target)return;
+    target.theoryPartId=partId||''; save();
+  };
+
   function renderProbCard(prob) {
     const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
     const isStarred = Boolean(prob.starred);
     const roundLabel = prob.round === 'q2' ? '2차' : '1차';
+    const statusLabels = {unseen:'미학습',learning:'학습 중',review:'재확인',wrong:'오답',mastered:'숙지'};
+    const theoryOptions = (studyNotes[selectedNoteCertName]?.theory || []).map(part => `<option value="${part.id}" ${prob.theoryPartId===part.id?'selected':''}>${escapeHtml(part.partTitle)}</option>`).join('');
     return `
       <div class="prob-card ${isCalc ? 'calc' : 'general'} ${isStarred ? 'starred' : ''}">
         <div class="prob-header">
@@ -1265,6 +1397,16 @@ window.addEventListener('error', function(ev) {
             <button type="button" class="btn-outline btn-reset" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteProblemItem('${prob.id}')">삭제</button>
           </div>
         </div>
+        <div class="problem-study-row">
+          <label>학습 상태</label>
+          <select onchange="updateProblemStudyStatus('${prob.id}',this.value)">
+            ${Object.keys(statusLabels).map(k=>`<option value="${k}" ${(prob.studyStatus||'unseen')===k?'selected':''}>${statusLabels[k]}</option>`).join('')}
+          </select>
+          <label>관련 이론</label>
+          <select onchange="linkProblemTheory('${prob.id}',this.value)">
+            <option value="">연결 안 함</option>${theoryOptions}
+          </select>
+        </div>
         <div>${renderLinesHtml(prob.contentLines)}</div>
       </div>
     `;
@@ -1277,6 +1419,11 @@ window.addEventListener('error', function(ev) {
 
     const bucket = studyNotes[selectedNoteCertName];
     const revisitAll = bucket.problems.filter(p => Boolean(p.starred));
+    const theoryToggle = document.getElementById('theory-view-toggle');
+    if (theoryToggle) {
+      theoryToggle.style.display = (viewFilter === 'all' || viewFilter === 'theory' || viewFilter === 'review') ? 'flex' : 'none';
+      theoryToggle.querySelectorAll('button').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === theoryDisplayMode));
+    }
 
     const subtabsEl = document.getElementById('cert-note-subtabs');
     subtabsEl.innerHTML = certs.map(cert => {
@@ -1320,13 +1467,17 @@ window.addEventListener('error', function(ev) {
       return;
     }
 
-    const showTheory = (viewFilter === 'all' || viewFilter === 'theory');
+    const showTheory = (viewFilter === 'all' || viewFilter === 'theory' || viewFilter === 'review');
     const filteredParts = showTheory
-      ? bucket.theory.filter(part => matchesKeyword(part.partTitle, part.contentLines))
+      ? bucket.theory.filter(part => {
+          const hasReviewNodes = Object.values(part.nodeStates || {}).some(v => v && v.status && v.status !== 'mastered');
+          return (viewFilter !== 'review' || hasReviewNodes) && matchesKeyword(part.partTitle, part.contentLines);
+        })
       : [];
 
     const filteredProbs = bucket.problems.filter(prob => {
       if (viewFilter === 'theory') return false;
+      if (viewFilter === 'review' && !['wrong', 'review', 'learning'].includes(prob.studyStatus || '') && !prob.starred) return false;
       if (viewFilter === 'q1' && prob.round !== 'q1') return false;
       if (viewFilter === 'q2' && prob.round !== 'q2') return false;
       const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
@@ -1360,19 +1511,24 @@ window.addEventListener('error', function(ev) {
     }
 
     if (filteredParts.length > 0) {
-      html += filteredParts.map(part => `
-        <details class="part-card" open>
-          <summary class="part-summary">
-            <span>📖 ${escapeHtml(part.partTitle)}</span>
-            <span class="part-meta">수정: ${part.updatedAt || '-'}</span>
-          </summary>
-          <div class="part-body">${renderLinesHtml(part.contentLines)}</div>
-          <div class="part-actions">
-            <button type="button" class="btn-outline" style="padding:4px 10px; font-size:0.76rem;" onclick="editNotePart('${part.id}')">원문 수정</button>
-            <button type="button" class="btn-outline btn-reset" style="padding:4px 10px; font-size:0.76rem;" onclick="deleteNotePart('${part.id}')">삭제</button>
-          </div>
-        </details>
-      `).join('');
+      html += filteredParts.map(part => {
+        const tree=buildTheoryTree(part);
+        const bodyHtml=theoryDisplayMode==='original' ? renderLinesHtml(part.contentLines) : tree.map(node=>renderTheoryNode(part,node,keyword)).join('');
+        const states=Object.values(part.nodeStates||{});
+        const needsReview=states.filter(v=>v&&v.status&&v.status!=='mastered').length;
+        return `
+          <details class="part-card" open>
+            <summary class="part-summary">
+              <span>📖 ${escapeHtml(part.partTitle)}</span>
+              <span class="part-meta">복습 ${needsReview} · 수정 ${part.updatedAt||'-'}</span>
+            </summary>
+            <div class="part-body">${bodyHtml||'<div style="color:var(--muted)">아직 정리 내용이 없습니다.</div>'}</div>
+            <div class="part-actions">
+              <button type="button" class="btn-outline" style="padding:4px 10px;font-size:.76rem" onclick="editNotePart('${part.id}')">원문 전체 수정</button>
+              <button type="button" class="btn-outline btn-reset" style="padding:4px 10px;font-size:.76rem" onclick="deleteNotePart('${part.id}')">목차 삭제</button>
+            </div>
+          </details>`;
+      }).join('');
     }
 
     if (filteredProbs.length > 0) {
