@@ -807,6 +807,14 @@ window.addEventListener('error', function(ev) {
     return /^[□ㅁ]\s*\[\s*계산문제\s*\]/i.test(String(title || '').replace(/\u00A0/g, ' ').trim());
   }
 
+  function isNumberedProblemTitle(trimmed) {
+    return /^\\d{1,3}[.)、]\\s*\\S/.test(String(trimmed || '').trim());
+  }
+
+  function cleanProblemTitle(title) {
+    return String(title || '').replace(/^\\d{1,3}[.)、]\\s*/, '').trim();
+  }
+
   function parseProblemEntries(rawText, roundKey) {
     const lines = normalizeTextLines(rawText);
     const blocks = [];
@@ -815,15 +823,16 @@ window.addEventListener('error', function(ev) {
     for (let i = 0; i < lines.length; i++) {
       const rawLine = lines[i];
       const trimmed = rawLine.trim();
+      const currentText = cur ? cur.lines.join('\\n') : '';
+      const hasAnswerOrExplanation = /^(?:정답|답|정답번호|해설|풀이|정답해설)\\s*[:：=]?/im.test(currentText);
+      const optionCount = (currentText.match(/^[①②③④⑤⑥⑦⑧⑨⑩]\\s*/gm) || []).length;
+      const startsNextProblem = isNumberedProblemTitle(trimmed) &&
+        cur && (hasAnswerOrExplanation || optionCount >= 2);
 
-      if (isProblemMarkerLine(trimmed)) {
+      if (isNumberedProblemTitle(trimmed) && (!cur || startsNextProblem)) {
         if (cur) blocks.push(cur);
-        cur = {
-          title: trimmed,
-          lines: []
-        };
-      } else {
-        if (!cur) continue;
+        cur = { title: trimmed, lines: [] };
+      } else if (cur) {
         cur.lines.push(rawLine);
       }
     }
@@ -833,23 +842,24 @@ window.addEventListener('error', function(ev) {
     return blocks
       .map(b => {
         while (b.lines.length > 0 && !b.lines[b.lines.length - 1].trim()) b.lines.pop();
+        const cleanTitle = cleanProblemTitle(b.title);
         return {
           id: 'prob_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           round: roundKey,
           probType: isCalcProblemTitle(b.title) ? 'calc' : 'general',
-          title: b.title,
+          title: cleanTitle,
           contentLines: b.lines,
           starred: false,
           studyStatus: 'unseen',
           theoryPartId: '',
           updatedAt: nowLabel,
-          cbt: parseCbtFields(b.title, b.lines)
+          cbt: parseCbtFields(cleanTitle, b.lines)
         };
       })
       .filter(b => b.title || b.contentLines.length > 0);
   }
 
-  function parseCbtFields(title, sourceLines) {
+    function parseCbtFields(title, sourceLines) {
     const lines = (sourceLines || []).map(line => String(line || '').trim()).filter(Boolean);
     const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\s*(.*)$/;
     const answerPattern = /^(?:정답|답|정답번호)\s*[:：=]?\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\s*$/i;
