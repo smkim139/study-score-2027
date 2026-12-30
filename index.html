@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>2027 자격점수 10점 달성 로드맵 &amp; 자격증별 정리 대시보드</title>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -28,6 +29,12 @@
 
   .err-banner { display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 0.85rem; }
   .err-banner.show { display: block; }
+  .cloud-auth { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .cloud-auth-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .cloud-auth input { min-width: 180px; flex: 1; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: .84rem; }
+  .cloud-auth .cloud-status { width: 100%; color: var(--muted); font-size: .78rem; margin-top: 8px; }
+  .cloud-auth .cloud-status.error { color: var(--danger); }
+  @media (max-width: 600px) { .cloud-auth input { min-width: 100%; } }
 
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; }
   h1 { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
@@ -258,6 +265,17 @@
       <button type="button" class="btn-outline btn-reset" onclick="resetData()">초기값 복원</button>
     </div>
   </header>
+
+  <section class="cloud-auth" aria-label="클라우드 동기화">
+    <div class="cloud-auth-row">
+      <input type="email" id="cloud-email" autocomplete="username" placeholder="이메일">
+      <input type="password" id="cloud-password" autocomplete="current-password" placeholder="비밀번호 (8자 이상)">
+      <button type="button" class="btn-outline" id="cloud-signup-btn">회원가입</button>
+      <button type="button" class="btn-outline" id="cloud-login-btn">로그인</button>
+      <button type="button" class="btn-outline" id="cloud-logout-btn" style="display:none;">로그아웃</button>
+    </div>
+    <div class="cloud-status" id="cloud-status">클라우드 동기화 설정 전 · 현재 데이터는 이 브라우저에 저장됩니다.</div>
+  </section>
 
   <div class="top-nav">
     <div class="top-nav-tabs">
@@ -543,6 +561,9 @@ window.addEventListener('error', function(ev) {
 
 (function() {
   const STORAGE_KEY = 'cert_roadmap_2027_v13';
+  // Supabase 대시보드의 Project URL과 Publishable key를 아래에 입력하세요.
+  const SUPABASE_URL = 'YOUR_SUPABASE_PROJECT_URL';
+  const SUPABASE_PUBLISHABLE_KEY = 'YOUR_SUPABASE_PUBLISHABLE_KEY';
   const BASE_SCORE = 5.5;
   const TARGET_SCORE = 10.0;
   const MAX_SCALE = 12.0;
@@ -872,6 +893,139 @@ window.addEventListener('error', function(ev) {
   let selectedNoteCertName = '';
   let entryMode = 'theory';
   let viewFilter = 'all';
+  let cloudClient = null;
+  let cloudUser = null;
+  let cloudReady = false;
+  let cloudSaveTimer = null;
+  let cloudSyncInProgress = false;
+
+  function setCloudStatus(message, isError) {
+    const el = document.getElementById('cloud-status');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle('error', !!isError);
+  }
+
+  function currentDataPayload() {
+    return { exams, customExams, studyNotes };
+  }
+
+  function applyDataPayload(data) {
+    if (!data || !Array.isArray(data.exams)) throw new Error('클라우드 데이터 형식이 올바르지 않습니다.');
+    exams = data.exams;
+    customExams = Array.isArray(data.customExams) ? data.customExams : [];
+    studyNotes = normalizeNotesMap(data.studyNotes);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentDataPayload()));
+    render();
+  }
+
+  async function uploadCurrentData() {
+    if (!cloudClient || !cloudUser || !cloudReady) return;
+    const { error } = await cloudClient.from('user_data').upsert({
+      user_id: cloudUser.id,
+      data: currentDataPayload(),
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'user_id' });
+    if (error) throw error;
+    setCloudStatus('클라우드 동기화 완료 · 이 계정의 데이터가 저장되었습니다.');
+  }
+
+  async function syncSignedInUser(user) {
+    if (!cloudClient || !user || cloudSyncInProgress) return;
+    cloudSyncInProgress = true;
+    cloudReady = false;
+    cloudUser = user;
+    setCloudStatus('계정 데이터 확인 중…');
+    try {
+      const { data: remoteRow, error } = await cloudClient
+        .from('user_data')
+        .select('data, updated_at')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (remoteRow && remoteRow.data && Array.isArray(remoteRow.data.exams)) {
+        applyDataPayload(remoteRow.data);
+        cloudReady = true;
+        setCloudStatus('클라우드 데이터 불러오기 완료 · 다른 기기와 동기화됩니다.');
+      } else {
+        cloudReady = true;
+        await uploadCurrentData();
+      }
+    } catch (error) {
+      cloudReady = false;
+      setCloudStatus('동기화 실패: ' + (error.message || '설정과 테이블 권한을 확인해 주세요.'), true);
+    } finally {
+      cloudSyncInProgress = false;
+      updateCloudAuthButtons();
+    }
+  }
+
+  function updateCloudAuthButtons() {
+    const signedIn = !!cloudUser;
+    const login = document.getElementById('cloud-login-btn');
+    const signup = document.getElementById('cloud-signup-btn');
+    const logout = document.getElementById('cloud-logout-btn');
+    if (login) login.style.display = signedIn ? 'none' : '';
+    if (signup) signup.style.display = signedIn ? 'none' : '';
+    if (logout) logout.style.display = signedIn ? '' : 'none';
+  }
+
+  async function handleCloudSignup() {
+    if (!cloudClient) return setCloudStatus('먼저 코드에 Supabase URL과 Publishable key를 입력해야 합니다.', true);
+    const email = document.getElementById('cloud-email').value.trim();
+    const password = document.getElementById('cloud-password').value;
+    if (!email || password.length < 8) return setCloudStatus('이메일과 8자 이상의 비밀번호를 입력해 주세요.', true);
+    const { data, error } = await cloudClient.auth.signUp({ email, password });
+    if (error) return setCloudStatus('회원가입 실패: ' + error.message, true);
+    if (data.session) await syncSignedInUser(data.session.user);
+    else setCloudStatus('가입 확인 메일을 보냈습니다. 이메일 인증 후 로그인해 주세요.');
+  }
+
+  async function handleCloudLogin() {
+    if (!cloudClient) return setCloudStatus('먼저 코드에 Supabase URL과 Publishable key를 입력해야 합니다.', true);
+    const email = document.getElementById('cloud-email').value.trim();
+    const password = document.getElementById('cloud-password').value;
+    if (!email || !password) return setCloudStatus('이메일과 비밀번호를 입력해 주세요.', true);
+    const { data, error } = await cloudClient.auth.signInWithPassword({ email, password });
+    if (error) return setCloudStatus('로그인 실패: ' + error.message, true);
+    await syncSignedInUser(data.user);
+  }
+
+  async function handleCloudLogout() {
+    if (!cloudClient) return;
+    const { error } = await cloudClient.auth.signOut();
+    if (error) return setCloudStatus('로그아웃 실패: ' + error.message, true);
+    cloudUser = null;
+    cloudReady = false;
+    updateCloudAuthButtons();
+    setCloudStatus('로그아웃되었습니다. 현재 데이터는 이 브라우저에 유지됩니다.');
+  }
+
+  async function initializeCloudSync() {
+    const configured = SUPABASE_URL.startsWith('https://') &&
+      SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_');
+    if (!configured || !window.supabase || !window.supabase.createClient) {
+      setCloudStatus('클라우드 설정 대기 중 · index.html의 Supabase URL과 Publishable key를 입력해 주세요.');
+      return;
+    }
+    cloudClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    document.getElementById('cloud-signup-btn').addEventListener('click', handleCloudSignup);
+    document.getElementById('cloud-login-btn').addEventListener('click', handleCloudLogin);
+    document.getElementById('cloud-logout-btn').addEventListener('click', handleCloudLogout);
+    const { data, error } = await cloudClient.auth.getSession();
+    if (error) setCloudStatus('로그인 상태 확인 실패: ' + error.message, true);
+    else if (data.session) await syncSignedInUser(data.session.user);
+    else setCloudStatus('Supabase 연결 완료 · 이메일과 비밀번호로 로그인하거나 회원가입해 주세요.');
+    cloudClient.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        cloudUser = null;
+        cloudReady = false;
+        updateCloudAuthButtons();
+      } else if (event === 'SIGNED_IN' && session && !cloudSyncInProgress) {
+        setTimeout(() => syncSignedInUser(session.user), 0);
+      }
+    });
+  }
 
   function getActiveExams() {
     const copy = JSON.parse(JSON.stringify(exams));
@@ -1451,6 +1605,12 @@ window.addEventListener('error', function(ev) {
         statusEl.textContent = `브라우저 저장됨 (${timeLabel}) · 기기 이동은 백업 JSON 활용`;
       }
     } catch (e) {}
+    if (cloudReady && cloudUser) {
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        uploadCurrentData().catch(error => setCloudStatus('클라우드 저장 실패: ' + (error.message || '오류'), true));
+      }, 700);
+    }
     render();
   }
 
@@ -1881,6 +2041,7 @@ window.addEventListener('error', function(ev) {
   if (todayBtn) todayBtn.addEventListener('click', function(e) { e.preventDefault(); window.goToday(); });
 
   render();
+  initializeCloudSync();
 })();
 </script>
 </body>
