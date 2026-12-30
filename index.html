@@ -863,40 +863,35 @@ window.addEventListener('error', function(ev) {
 
   function parseCbtFields(title, sourceLines) {
     const lines = (sourceLines || []).map(line => String(line || '').trim()).filter(Boolean);
-    const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\s*(.*)$/;
-    const answerPattern = /^(?:정답|답|정답번호)\s*[:：=]?\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\s*$/i;
-    const explanationPattern = /^(?:해설|풀이|정답해설)\s*[:：]?\s*(.*)$/i;
-    const options = [];
-    const questionLines = [String(title || '').replace(/^[□ㅁ]\s*(?:\[.*?\]\s*)?/, '').trim()];
-    const explanationLines = [];
-    let section = 'question';
-    let answer = '';
+    const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\\s*(.*)$/;
+    const answerPattern = /^(?:정답|답|정답번호)\\s*[:：=]?\\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\\s*$/i;
+    const explanationPattern = /^(?:해설|풀이|정답해설)\\s*[:：]?\\s*(.*)$/i;
+    const contextPattern = /^(?:\\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\\]?\\s*[:：]?|※|▣)\\s*(.*)$/;
+    const options = [], questionLines = [String(title || '').replace(/^[□ㅁ]\\s*(?:\\[.*?\\]\\s*)?/, '').trim()];
+    const contextLines = [], explanationLines = [];
+    let section = 'question', answer = '';
     lines.forEach(line => {
-      const answerMatch = line.match(answerPattern);
-      const explanationMatch = line.match(explanationPattern);
-      const optionMatch = line.match(optionPattern);
+      const answerMatch = line.match(answerPattern), explanationMatch = line.match(explanationPattern), optionMatch = line.match(optionPattern);
       if (answerMatch) { answer = answerMatch[1]; section = 'after'; return; }
-      if (explanationMatch) {
-        section = 'explanation';
-        if (explanationMatch[1]) explanationLines.push(explanationMatch[1]);
-        return;
-      }
+      if (explanationMatch) { section = 'explanation'; if (explanationMatch[1]) explanationLines.push(explanationMatch[1]); return; }
       if (section === 'explanation') { explanationLines.push(line); return; }
       if (optionMatch) {
         section = 'options';
         const label = /^[1-5]/.test(optionMatch[1]) ? ['①','②','③','④','⑤'][Number(optionMatch[1][0])-1] : optionMatch[1];
-        options.push({ label, text: optionMatch[2] || '' });
-        return;
+        options.push({ label, text: optionMatch[2] || '' }); return;
       }
-      if (section === 'options' && options.length) options[options.length - 1].text += (options[options.length - 1].text ? ' ' : '') + line;
-      else if (section === 'question') questionLines.push(line);
+      if (section === 'options' && options.length) { options[options.length - 1].text += (options[options.length - 1].text ? ' ' : '') + line; return; }
+      if (section === 'question') {
+        const contextMatch = line.match(contextPattern);
+        if (contextMatch) { section = 'context'; if (contextMatch[1]) contextLines.push(contextMatch[1]); return; }
+        questionLines.push(line);
+      } else if (section === 'context') contextLines.push(line);
     });
     const normalizedAnswer = /^[1-5]$/.test(answer) ? ['①','②','③','④','⑤'][Number(answer)-1] : answer;
     return {
-      question: questionLines.filter(Boolean).join('\n'),
-      options,
-      correctAnswer: normalizedAnswer,
-      explanation: explanationLines.join('\n'),
+      question: questionLines.filter(Boolean).join('\\n'),
+      context: contextLines.join('\\n'),
+      options, correctAnswer: normalizedAnswer, explanation: explanationLines.join('\\n'),
       ready: options.length >= 2 && options.some(option => option.label === normalizedAnswer)
     };
   }
@@ -942,9 +937,9 @@ window.addEventListener('error', function(ev) {
       });
       answer.value = cbt.correctAnswer || '';
       const explanation = makeArea(cbt.explanation, 3);
-      card.append(title, makeLabel('문제'), question, makeLabel('보기 (한 줄에 하나씩)'), options, makeLabel('정답'), answer, makeLabel('해설'), explanation);
+      card.append(title, makeLabel('문제'), question, makeLabel('부연설명·조건 (선택)'), context, makeLabel('보기 (한 줄에 하나씩)'), options, makeLabel('정답'), answer, makeLabel('해설'), explanation);
       panel.appendChild(card);
-      rows.push({ problem, question, options, answer, explanation });
+      rows.push({ problem, question, context, options, answer, explanation });
     });
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:-16px;background:#fff;padding:12px 0 0;';
@@ -1596,7 +1591,7 @@ window.addEventListener('error', function(ev) {
       const p = playable[index], c = p.cbt; selected = ''; submitted = false; panel.innerHTML = '';
       const top = document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;margin-bottom:14px;color:#64748b;font-size:.84rem;';
       top.innerHTML='<strong>'+escapeHtml(selectedNoteCertName)+'</strong><span>'+(index+1)+' / '+playable.length+'</span>';
-      const question=document.createElement('h3'); question.textContent=c.question; question.style.cssText='font-size:1rem;line-height:1.7;margin:0 0 18px;white-space:pre-wrap;';
+      const question=document.createElement('h3'); question.textContent=c.question; question.style.cssText='font-size:1rem;line-height:1.7;margin:0 0 18px;white-space:pre-wrap;font-weight:800;';\n      let contextBox=null; if(c.context && c.context.trim()){ contextBox=document.createElement('div'); contextBox.textContent=c.context; contextBox.style.cssText='white-space:pre-wrap;background:#f1f5f9;border:1px solid #e2e8f0;border-left:4px solid #cbd5e1;border-radius:9px;padding:12px 14px;margin:-6px 0 18px;color:#475569;font-size:.9rem;line-height:1.7;font-weight:400;'; }
       const choices=document.createElement('div'); choices.style.cssText='display:flex;flex-direction:column;gap:9px;';
       c.options.forEach(opt=>{ const label=document.createElement('label'); label.style.cssText='display:flex;gap:9px;padding:12px;border:1px solid #dbe2ea;border-radius:9px;cursor:pointer;line-height:1.5;'; const radio=document.createElement('input'); radio.type='radio'; radio.name='cbt-answer'; radio.value=opt.label; radio.style.marginTop='4px'; radio.addEventListener('change',()=>selected=opt.label); const t=document.createElement('span'); t.textContent=opt.label+' '+opt.text; label.append(radio,t); choices.appendChild(label); });
       const feedback=document.createElement('div'); feedback.style.cssText='margin-top:14px;line-height:1.65;font-size:.88rem;';
@@ -1607,7 +1602,7 @@ window.addEventListener('error', function(ev) {
         if(!submitted){ if(!selected){alert('답을 선택해 주세요.');return;} submitted=true; const ok=selected===c.correctAnswer; if(ok) correctCount++; p.lastAnswer=selected; p.lastCorrect=ok; p.lastAttemptAt=new Date().toLocaleDateString('ko-KR'); p.attemptCount=(Number(p.attemptCount)||0)+1; p.studyStatus=ok?'mastered':'wrong'; save(); feedback.innerHTML='<div style="padding:12px;border-radius:8px;background:'+(ok?'#dcfce7':'#fee2e2')+';color:'+(ok?'#166534':'#991b1b')+';font-weight:800;">'+(ok?'정답입니다.':'오답입니다. 정답: '+escapeHtml(c.correctAnswer))+'</div>'+(c.explanation?'<div style="margin-top:10px;white-space:pre-wrap;"><strong>해설</strong><br>'+escapeHtml(c.explanation)+'</div>':''); next.textContent=index===playable.length-1?'결과 보기':'다음 문제'; return; }
         if(index<playable.length-1){index++;draw();}else{panel.innerHTML='<h3>풀이 결과</h3><p style="font-size:1.1rem;font-weight:800;">'+playable.length+'문제 중 '+correctCount+'문제 정답</p><p>정답률 '+Math.round(correctCount/playable.length*100)+'%</p><p style="color:#64748b;font-size:.86rem;">오답은 오답 문제에, 별표한 문제는 별표 문제에 자동으로 모입니다.</p>'; const done=document.createElement('button');done.className='btn-primary';done.textContent='닫기';done.onclick=close;panel.appendChild(done);}
       };
-      actions.append(exit,next); panel.append(top,question,choices,feedback,actions);
+      actions.append(exit,next); panel.append(top,question); if(contextBox) panel.appendChild(contextBox); panel.append(choices,feedback,actions);
     }
     document.body.appendChild(overlay); draw();
   };
