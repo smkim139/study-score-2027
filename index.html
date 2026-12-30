@@ -1576,13 +1576,13 @@ window.addEventListener('error', function(ev) {
         <button type="button" class="btn-primary" style="padding:5px 10px;font-size:.76rem;white-space:nowrap;" onclick="startCbtPractice('${prob.id}')">풀기</button></div></div>`;
   }
 
-  window.startCbtPractice = function(problemId) {
+  window.startCbtPractice = function(problemId, shuffle = false) {
     ensureSelectedNoteCert();
     const bucket = studyNotes[selectedNoteCertName];
     const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
-    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);
+    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);\n    if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
     let index = 0, selected = '', submitted = false, correctCount = 0;
     const overlay = document.createElement('div');
@@ -1669,7 +1669,7 @@ window.addEventListener('error', function(ev) {
             <span>${viewFilter === 'revisit' ? '⭐ 별표 문제' : '오답 문제'} (${filteredRevisit.length}건)</span>
           </summary>
           <div class="part-body">
-            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="btn-primary" onclick="startCbtPractice()">이 목록 모두 풀기</button></div>${filteredRevisit.map(renderProbCard).join('')}
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="btn-outline" onclick="startCbtPractice(null,false)">순서대로 풀기</button><button type="button" class="btn-primary" onclick="startCbtPractice(null,true)">무작위로 풀기</button></div>${filteredRevisit.map(renderProbCard).join('')}
           </div>
         </details>
       `;
