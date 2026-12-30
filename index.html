@@ -640,7 +640,7 @@ window.addEventListener('error', function(ev) {
       }
     },
     {
-      id: 'invest', name: '투자자산운용사 제49회', pts: 0,
+      id: 'invest', name: '투자자산운용사 제49회', pts: 0.5,
       apply: '5/10(월) 접수', examDate: '2027-06-20', examLabel: '6/20(일) 시험',
       status: 'planned', url: 'https://license.kofia.or.kr', siteName: '금융투자협회',
       tracks: {
@@ -932,6 +932,7 @@ window.addEventListener('error', function(ev) {
       if (!current) return saved;
       return Object.assign({}, current, saved, {
         name: current.name,
+        pts: current.pts,
         apply: current.apply,
         examDate: current.examDate,
         examLabel: current.examLabel,
