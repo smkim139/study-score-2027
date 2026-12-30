@@ -929,6 +929,7 @@ window.addEventListener('error', function(ev) {
         return field;
       };
       const question = makeArea(cbt.question, 3);
+      const context = makeArea(cbt.context, 3);
       const options = makeArea(cbt.options.map(o => o.label + ' ' + o.text).join('\n'), Math.max(3, cbt.options.length));
       const answer = document.createElement('select');
       answer.style.cssText = 'padding:8px;border:1px solid #cbd5e1;border-radius:7px;min-width:110px;';
@@ -962,6 +963,7 @@ window.addEventListener('error', function(ev) {
         }).filter(Boolean);
         row.problem.cbt = {
           question: row.question.value.trim(),
+          context: row.context.value.trim(),
           options: parsedOptions,
           correctAnswer: row.answer.value,
           explanation: row.explanation.value.trim(),
