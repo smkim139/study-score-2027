@@ -1582,7 +1582,8 @@ window.addEventListener('error', function(ev) {
     const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
-    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);\n    if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
+    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);
+    if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
     let index = 0, selected = '', submitted = false, correctCount = 0;
     const overlay = document.createElement('div');
@@ -1754,7 +1755,7 @@ window.addEventListener('error', function(ev) {
               <span>${groupTitle} (총 ${items.length}건 · 일반 ${genItems.length} / 계산 ${calcItems.length})</span>
             </summary>
             <div class="part-body">
-              <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="btn-primary" onclick="startCbtPractice()">이 목록 모두 풀기</button></div>
+              <div style="display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-bottom:10px;"><button type="button" class="btn-outline" onclick="startCbtPractice(null,false)">순서대로 풀기</button><button type="button" class="btn-primary" onclick="startCbtPractice(null,true)">무작위로 풀기</button></div>
               ${genItems.length > 0 ? `<div class="h-level-1">일반 (${genItems.length})</div>${genItems.map(renderProbCard).join('')}` : ''}
               ${calcItems.length > 0 ? `<div class="h-level-1" style="background:#fef3c7; color:#92400e; border-left-color:#d97706;">계산 (${calcItems.length})</div>${calcItems.map(renderProbCard).join('')}` : ''}
             </div>
