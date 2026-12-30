@@ -1582,16 +1582,16 @@ window.addEventListener('error', function(ev) {
     const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);
     playable.forEach(p => {
       if (!p.cbt.context && p.cbt.question) {
-        const qLines = String(p.cbt.question).split('\\n'), mainLines = [], infoLines = [];
+        const qLines = String(p.cbt.question).split('\n'), mainLines = [], infoLines = [];
         let inInfo = false;
         qLines.forEach(line => {
-          if (/^(?:\\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\\]?\\s*[:：]?|※|▣)/.test(line.trim())) {
+          if (/^(?:\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\]?\s*[:：]?|※|▣)/.test(line.trim())) {
             inInfo = true;
-            infoLines.push(line.trim().replace(/^(?:\\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\\]?\\s*[:：]?|※|▣)\\s*/, ''));
+            infoLines.push(line.trim().replace(/^(?:\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\]?\s*[:：]?|※|▣)\s*/, ''));
           } else if (inInfo) infoLines.push(line);
           else mainLines.push(line);
         });
-        if (infoLines.length) { p.cbt.question = mainLines.join('\\n').trim(); p.cbt.context = infoLines.join('\\n').trim(); }
+        if (infoLines.length) { p.cbt.question = mainLines.join('\n').trim(); p.cbt.context = infoLines.join('\n').trim(); }
       }
     });
     if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
