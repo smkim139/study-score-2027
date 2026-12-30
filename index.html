@@ -1405,6 +1405,7 @@ window.addEventListener('error', function(ev) {
       target.title = (splitLines[0] || target.title).trim();
       target.contentLines = splitLines.slice(1);
       target.probType = isCalcProblemTitle(target.title) ? 'calc' : 'general';
+      target.cbt = parseCbtFields(target.title, target.contentLines);
       target.updatedAt = new Date().toLocaleDateString('ko-KR');
       save();
     });
