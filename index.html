@@ -844,10 +844,134 @@ window.addEventListener('error', function(ev) {
           starred: false,
           studyStatus: 'unseen',
           theoryPartId: '',
-          updatedAt: nowLabel
+          updatedAt: nowLabel,
+          cbt: parseCbtFields(b.title, b.lines)
         };
       })
       .filter(b => b.title || b.contentLines.length > 0);
+  }
+
+  function parseCbtFields(title, sourceLines) {
+    const lines = (sourceLines || []).map(line => String(line || '').trim()).filter(Boolean);
+    const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\\s*(.*)$/;
+    const answerPattern = /^(?:정답|답|정답번호)\\s*[:：=]?\\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\\s*$/i;
+    const explanationPattern = /^(?:해설|풀이|정답해설)\\s*[:：]?\\s*(.*)$/i;
+    const options = [];
+    const questionLines = [String(title || '').replace(/^[□ㅁ]\\s*(?:\\[.*?\\]\\s*)?/, '').trim()];
+    const explanationLines = [];
+    let section = 'question';
+    let answer = '';
+    lines.forEach(line => {
+      const answerMatch = line.match(answerPattern);
+      const explanationMatch = line.match(explanationPattern);
+      const optionMatch = line.match(optionPattern);
+      if (answerMatch) { answer = answerMatch[1]; section = 'after'; return; }
+      if (explanationMatch) {
+        section = 'explanation';
+        if (explanationMatch[1]) explanationLines.push(explanationMatch[1]);
+        return;
+      }
+      if (section === 'explanation') { explanationLines.push(line); return; }
+      if (optionMatch) {
+        section = 'options';
+        const label = /^[1-5]/.test(optionMatch[1]) ? ['①','②','③','④','⑤'][Number(optionMatch[1][0])-1] : optionMatch[1];
+        options.push({ label, text: optionMatch[2] || '' });
+        return;
+      }
+      if (section === 'options' && options.length) options[options.length - 1].text += (options[options.length - 1].text ? ' ' : '') + line;
+      else if (section === 'question') questionLines.push(line);
+    });
+    const normalizedAnswer = /^[1-5]$/.test(answer) ? ['①','②','③','④','⑤'][Number(answer)-1] : answer;
+    return {
+      question: questionLines.filter(Boolean).join('\\n'),
+      options,
+      correctAnswer: normalizedAnswer,
+      explanation: explanationLines.join('\\n'),
+      ready: options.length >= 2 && options.some(option => option.label === normalizedAnswer)
+    };
+  }
+
+  function openCbtImportReview(problems, onConfirm) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:10001;display:flex;align-items:center;justify-content:center;padding:12px;';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'width:min(900px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:14px;padding:16px;color:#172033;box-shadow:0 20px 60px rgba(0,0,0,.3);';
+    const heading = document.createElement('h3');
+    heading.textContent = 'CBT 문제 등록 확인';
+    heading.style.cssText = 'margin:0 0 6px;font-size:1.05rem;';
+    const intro = document.createElement('p');
+    intro.textContent = '자동으로 분리한 문제·보기·정답·해설을 확인하세요. 인식이 잘못된 항목은 수정한 뒤 저장할 수 있습니다.';
+    intro.style.cssText = 'font-size:.82rem;color:#64748b;margin:0 0 12px;';
+    const rows = [];
+    problems.forEach((problem, index) => {
+      const cbt = problem.cbt || parseCbtFields(problem.title, problem.contentLines);
+      const card = document.createElement('section');
+      card.style.cssText = 'border:1px solid #dbe2ea;border-radius:10px;padding:12px;margin:10px 0;';
+      const title = document.createElement('strong');
+      title.textContent = '문제 ' + (index + 1);
+      title.style.cssText = 'display:block;margin-bottom:8px;';
+      const makeLabel = (name) => {
+        const label = document.createElement('label');
+        label.textContent = name;
+        label.style.cssText = 'display:block;font-size:.76rem;font-weight:700;margin:8px 0 4px;';
+        return label;
+      };
+      const makeArea = (value, rowsCount) => {
+        const field = document.createElement('textarea');
+        field.value = value || '';
+        field.rows = rowsCount;
+        field.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #cbd5e1;border-radius:7px;font:inherit;font-size:.82rem;line-height:1.5;';
+        return field;
+      };
+      const question = makeArea(cbt.question, 3);
+      const options = makeArea(cbt.options.map(o => o.label + ' ' + o.text).join('\\n'), Math.max(3, cbt.options.length));
+      const answer = document.createElement('select');
+      answer.style.cssText = 'padding:8px;border:1px solid #cbd5e1;border-radius:7px;min-width:110px;';
+      [['','정답 선택'],...['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'].map(v=>[v,v])].forEach(([value,label]) => {
+        const option=document.createElement('option'); option.value=value; option.textContent=label; answer.appendChild(option);
+      });
+      answer.value = cbt.correctAnswer || '';
+      const explanation = makeArea(cbt.explanation, 3);
+      card.append(title, makeLabel('문제'), question, makeLabel('보기 (한 줄에 하나씩)'), options, makeLabel('정답'), answer, makeLabel('해설'), explanation);
+      panel.appendChild(card);
+      rows.push({ problem, question, options, answer, explanation });
+    });
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:-16px;background:#fff;padding:12px 0 0;';
+    const cancel = document.createElement('button');
+    cancel.textContent = '취소';
+    cancel.type = 'button';
+    cancel.style.cssText = 'padding:9px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;';
+    const saveButton = document.createElement('button');
+    saveButton.textContent = '확인 후 문제 등록';
+    saveButton.type = 'button';
+    saveButton.style.cssText = 'padding:9px 14px;border:0;border-radius:8px;background:#075ca8;color:#fff;font-weight:700;';
+    cancel.addEventListener('click', () => overlay.remove());
+    saveButton.addEventListener('click', () => {
+      rows.forEach(row => {
+        const parsedOptions = normalizeTextLines(row.options.value).map(line => {
+          const match = line.match(/^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\\s*(.*)$/);
+          if (!match) return null;
+          const label = /^[1-5]/.test(match[1]) ? ['①','②','③','④','⑤'][Number(match[1][0])-1] : match[1];
+          return { label, text: match[2] || '' };
+        }).filter(Boolean);
+        row.problem.cbt = {
+          question: row.question.value.trim(),
+          options: parsedOptions,
+          correctAnswer: row.answer.value,
+          explanation: row.explanation.value.trim(),
+          ready: parsedOptions.length >= 2 && parsedOptions.some(o => o.label === row.answer.value)
+        };
+      });
+      overlay.remove();
+      onConfirm(problems);
+    });
+    actions.append(cancel, saveButton);
+    panel.prepend(intro, heading);
+    panel.appendChild(actions);
+    overlay.appendChild(panel);
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
   }
 
   function getTodayParts() {
@@ -1186,10 +1310,13 @@ window.addEventListener('error', function(ev) {
         alert("'□' 또는 'ㅁ'으로 시작하는 항목을 찾지 못했습니다. 시작 줄 앞에 '□'나 'ㅁ'을 넣어 주세요.");
         return;
       }
-      certBucket.problems = certBucket.problems.concat(parsedProbs);
-      if (viewFilter === 'theory' || viewFilter === 'revisit') {
-        window.setViewFilter('all');
-      }
+      openCbtImportReview(parsedProbs, reviewedProblems => {
+        certBucket.problems = certBucket.problems.concat(reviewedProblems);
+        if (viewFilter === 'theory' || viewFilter === 'revisit') window.setViewFilter('all');
+        textarea.value = '';
+        save();
+      });
+      return;
     }
 
     textarea.value = '';
