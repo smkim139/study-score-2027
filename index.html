@@ -975,7 +975,7 @@ window.addEventListener('error', function(ev) {
     const email = document.getElementById('cloud-email').value.trim();
     const password = document.getElementById('cloud-password').value;
     if (!email || password.length < 8) return setCloudStatus('이메일과 8자 이상의 비밀번호를 입력해 주세요.', true);
-    const { data, error } = await cloudClient.auth.signUp({ email, password });
+    const { data, error } = await cloudClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
     if (error) return setCloudStatus('회원가입 실패: ' + error.message, true);
     if (data.session) await syncSignedInUser(data.session.user);
     else setCloudStatus('가입 확인 메일을 보냈습니다. 이메일 인증 후 로그인해 주세요.');
