@@ -1339,9 +1339,18 @@ window.addEventListener('error', function(ev) {
     return ((node.title || '') + '\\n' + (node.contentLines || []).join('\\n')).toLowerCase().includes(keyword) ||
       (node.children || []).some(child => theoryNodeMatches(child, keyword));
   }
-  function renderTheoryNode(part, node, keyword) {
+  function renderTheoryNode(part, node, keyword, isTopLevel = true) {
     if (node.type === 'text') return '<div class="theory-node-body">' + renderLinesHtml(node.contentLines) + '</div>';
     if (!theoryNodeMatches(node, keyword)) return '';
+    const childHtml = (node.children || []).map(child => renderTheoryNode(part, child, keyword, false)).join('');
+    if (!isTopLevel) {
+      const headingClass = node.level === 2 ? 'h-level-2' : 'h-level-3';
+      return `<section class="theory-subsection">
+        <div class="${headingClass}">${escapeHtml(node.title)}</div>
+        ${renderLinesHtml(node.contentLines)}
+        ${childHtml}
+      </section>`;
+    }
     const state = (part.nodeStates || {})[node.key] || {};
     const status = state.status || 'unseen', safeKey = encodeURIComponent(node.key);
     const labels = {unseen:'미학습',learning:'학습 중',review:'재확인',wrong:'오답',mastered:'숙지'};
@@ -1355,7 +1364,7 @@ window.addEventListener('error', function(ev) {
           <button type="button" class="btn-outline" style="padding:3px 7px;font-size:.7rem" onclick="editTheoryNode('${part.id}','${safeKey}')">수정</button>
         </span>
       </summary>
-      <div class="theory-node-body">${renderLinesHtml(node.contentLines)}${(node.children||[]).map(child=>renderTheoryNode(part,child,keyword)).join('')}</div>
+      <div class="theory-node-body">${renderLinesHtml(node.contentLines)}${childHtml}</div>
     </details>`;
   }
   window.setTheoryDisplayMode = function(mode) {
