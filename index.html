@@ -455,8 +455,7 @@
 
       <div class="mode-pills">
         <button type="button" class="mode-pill active" id="mode-theory" onclick="setEntryMode('theory')">📖 이론 정리 (부·3단계제목·5단계본문)</button>
-        <button type="button" class="mode-pill" id="mode-q1" onclick="setEntryMode('q1')">✍️ 1차 문제풀이 (전체 정리)</button>
-        <button type="button" class="mode-pill q2" id="mode-q2" onclick="setEntryMode('q2')">🎯 2차 문제풀이 (오답·계산·반복)</button>
+        <button type="button" class="mode-pill" id="mode-problems" onclick="setEntryMode('q1')">✍️ 문제풀이 (CBT 등록)</button>
       </div>
 
       <textarea id="note-raw-input" class="note-textarea" placeholder="한글·PDF에서 복사한 이론 또는 문제 내용을 붙여넣으세요.
@@ -486,8 +485,7 @@
           <button type="button" class="filter-pill star-pill" id="filter-revisit" onclick="setViewFilter('revisit')">⭐ 다시 볼 문제</button>
           <button type="button" class="filter-pill" id="filter-review" onclick="setViewFilter('review')">복습 필요</button>
           <button type="button" class="filter-pill" id="filter-theory" onclick="setViewFilter('theory')">이론 정리</button>
-          <button type="button" class="filter-pill" id="filter-q1" onclick="setViewFilter('q1')">1차 문제풀이</button>
-          <button type="button" class="filter-pill" id="filter-q2" onclick="setViewFilter('q2')">2차 문제풀이</button>
+          <button type="button" class="filter-pill" id="filter-problems" onclick="setViewFilter('problems')">문제풀이</button>
           <button type="button" class="filter-pill" id="filter-general" onclick="setViewFilter('general')">일반만</button>
           <button type="button" class="filter-pill" id="filter-calc" onclick="setViewFilter('calc')">계산만</button>
         </div>
@@ -1258,13 +1256,12 @@ window.addEventListener('error', function(ev) {
   window.setEntryMode = function(mode) {
     entryMode = mode;
     document.getElementById('mode-theory').classList.toggle('active', mode === 'theory');
-    document.getElementById('mode-q1').classList.toggle('active', mode === 'q1');
-    document.getElementById('mode-q2').classList.toggle('active', mode === 'q2');
+    document.getElementById('mode-problems').classList.toggle('active', mode !== 'theory');
   };
 
   window.setViewFilter = function(flt) {
     viewFilter = flt;
-    ['all', 'revisit', 'review', 'theory', 'q1', 'q2', 'general', 'calc'].forEach(k => {
+    ['all', 'revisit', 'review', 'theory', 'problems', 'general', 'calc'].forEach(k => {
       const el = document.getElementById('filter-' + k);
       if (el) el.classList.toggle('active', k === flt);
     });
@@ -1662,8 +1659,7 @@ window.addEventListener('error', function(ev) {
     const filteredProbs = bucket.problems.filter(prob => {
       if (viewFilter === 'theory') return false;
       if (viewFilter === 'review' && !['wrong', 'review', 'learning'].includes(prob.studyStatus || '') && !prob.starred) return false;
-      if (viewFilter === 'q1' && prob.round !== 'q1') return false;
-      if (viewFilter === 'q2' && prob.round !== 'q2') return false;
+      if (viewFilter === 'problems') { /* 모든 CBT 문제 표시 */ }
       const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
       if (viewFilter === 'general' && isCalc) return false;
       if (viewFilter === 'calc' && !isCalc) return false;
@@ -1716,8 +1712,7 @@ window.addEventListener('error', function(ev) {
     }
 
     if (filteredProbs.length > 0) {
-      const q1List = filteredProbs.filter(p => p.round !== 'q2');
-      const q2List = filteredProbs.filter(p => p.round === 'q2');
+      const problemList = filteredProbs;
 
       const renderProbGroup = (groupTitle, items, defaultOpen) => {
         if (items.length === 0) return '';
@@ -1737,8 +1732,7 @@ window.addEventListener('error', function(ev) {
         `;
       };
 
-      html += renderProbGroup('✍️ 1차 문제풀이 (전체 정리)', q1List, true);
-      html += renderProbGroup('🎯 2차 문제풀이 (1회독·정리 후 오답·계산·반복)', q2List, true);
+      html += renderProbGroup('✍️ 문제풀이', problemList, true);
     }
 
     container.innerHTML = html;
@@ -1837,16 +1831,10 @@ window.addEventListener('error', function(ev) {
     }
 
     if (hasProbs) {
-      const roundsMeta = [
-        { key: 'q1', label: '1차 문제풀이' },
-        { key: 'q2', label: '2차 문제풀이' }
-      ];
-      roundsMeta.forEach(r => {
-        const rItems = bucket.problems.filter(p => (p.round || 'q1') === r.key);
-        if (rItems.length === 0) return;
-
+      const rItems = bucket.problems;
+      if (rItems.length > 0) {
         children.push(new Paragraph({
-          text: `■ ${r.label}`,
+          text: '■ 문제풀이',
           heading: HeadingLevel.HEADING_1,
           spacing: { before: 160, after: 60 }
         }));
@@ -1876,7 +1864,7 @@ window.addEventListener('error', function(ev) {
             pushFormattedLines(prob.contentLines);
           });
         });
-      });
+      }
     }
 
     const doc = new Document({
