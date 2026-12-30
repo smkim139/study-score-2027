@@ -863,11 +863,11 @@ window.addEventListener('error', function(ev) {
 
   function parseCbtFields(title, sourceLines) {
     const lines = (sourceLines || []).map(line => String(line || '').trim()).filter(Boolean);
-    const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\\s*(.*)$/;
-    const answerPattern = /^(?:정답|답|정답번호)\\s*[:：=]?\\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\\s*$/i;
-    const explanationPattern = /^(?:해설|풀이|정답해설)\\s*[:：]?\\s*(.*)$/i;
-    const contextPattern = /^(?:\\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\\]?\\s*[:：]?|※|▣)\\s*(.*)$/;
-    const options = [], questionLines = [String(title || '').replace(/^[□ㅁ]\\s*(?:\\[.*?\\]\\s*)?/, '').trim()];
+    const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\s*(.*)$/;
+    const answerPattern = /^(?:정답|답|정답번호)\s*[:：=]?\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\s*$/i;
+    const explanationPattern = /^(?:해설|풀이|정답해설)\s*[:：]?\s*(.*)$/i;
+    const contextPattern = /^(?:\[?(?:부연설명|참고|조건|자료|전제|유의사항|상황)\]?\s*[:：]?|※|▣)\s*(.*)$/;
+    const options = [], questionLines = [String(title || '').replace(/^[□ㅁ]\s*(?:\[.*?\]\s*)?/, '').trim()];
     const contextLines = [], explanationLines = [];
     let section = 'question', answer = '';
     lines.forEach(line => {
@@ -889,9 +889,9 @@ window.addEventListener('error', function(ev) {
     });
     const normalizedAnswer = /^[1-5]$/.test(answer) ? ['①','②','③','④','⑤'][Number(answer)-1] : answer;
     return {
-      question: questionLines.filter(Boolean).join('\\n'),
-      context: contextLines.join('\\n'),
-      options, correctAnswer: normalizedAnswer, explanation: explanationLines.join('\\n'),
+      question: questionLines.filter(Boolean).join('\n'),
+      context: contextLines.join('\n'),
+      options, correctAnswer: normalizedAnswer, explanation: explanationLines.join('\n'),
       ready: options.length >= 2 && options.some(option => option.label === normalizedAnswer)
     };
   }
