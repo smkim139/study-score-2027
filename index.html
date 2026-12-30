@@ -976,7 +976,8 @@ window.addEventListener('error', function(ev) {
       if (remoteRow && remoteRow.data && Array.isArray(remoteRow.data.exams)) {
         applyDataPayload(remoteRow.data);
         cloudReady = true;
-        setCloudStatus('클라우드 데이터 불러오기 완료 · 다른 기기와 동기화됩니다.');
+        await uploadCurrentData();
+        setCloudStatus('클라우드 데이터 불러오기 및 일정 업데이트 완료 · 이 계정에 저장되었습니다.');
       } else {
         cloudReady = true;
         await uploadCurrentData();
