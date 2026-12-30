@@ -482,7 +482,8 @@
       <div class="note-toolbar">
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button type="button" class="filter-pill active" id="filter-all" onclick="setViewFilter('all')">전체 보기</button>
-          <button type="button" class="filter-pill star-pill" id="filter-revisit" onclick="setViewFilter('revisit')">⭐ 다시 볼 문제</button>
+          <button type="button" class="filter-pill star-pill" id="filter-revisit" onclick="setViewFilter('revisit')">⭐ 별표 문제</button>
+          <button type="button" class="filter-pill" id="filter-wrong" onclick="setViewFilter('wrong')">오답 문제</button>
           <button type="button" class="filter-pill" id="filter-review" onclick="setViewFilter('review')">복습 필요</button>
           <button type="button" class="filter-pill" id="filter-theory" onclick="setViewFilter('theory')">이론 정리</button>
           <button type="button" class="filter-pill" id="filter-problems" onclick="setViewFilter('problems')">문제풀이</button>
@@ -1272,7 +1273,7 @@ window.addEventListener('error', function(ev) {
 
   window.setViewFilter = function(flt) {
     viewFilter = flt;
-    ['all', 'revisit', 'review', 'theory', 'problems', 'general', 'calc'].forEach(k => {
+    ['all', 'revisit', 'wrong', 'review', 'theory', 'problems', 'general', 'calc'].forEach(k => {
       const el = document.getElementById('filter-' + k);
       if (el) el.classList.toggle('active', k === flt);
     });
@@ -1565,38 +1566,50 @@ window.addEventListener('error', function(ev) {
   function renderProbCard(prob) {
     const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
     const isStarred = Boolean(prob.starred);
-    const roundLabel = prob.round === 'q2' ? '2차' : '1차';
-    const statusLabels = {unseen:'미학습',learning:'학습 중',review:'재확인',wrong:'오답',mastered:'숙지'};
-    const theoryOptions = (studyNotes[selectedNoteCertName]?.theory || []).map(part => `<option value="${part.id}" ${prob.theoryPartId===part.id?'selected':''}>${escapeHtml(part.partTitle)}</option>`).join('');
-    return `
-      <div class="prob-card ${isCalc ? 'calc' : 'general'} ${isStarred ? 'starred' : ''}">
-        <div class="prob-header">
-          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="star-btn ${isStarred ? 'active' : ''}" title="${isStarred ? '다시 볼 문제에서 빼기' : '다시 볼 문제로 이동'}" onclick="toggleProblemStar('${prob.id}')">${isStarred ? '★' : '☆'}</button>
-            <span class="prob-badge round">${roundLabel}</span>
-            <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산' : '일반'}</span>
-            <span class="prob-title">${escapeHtml(prob.title)}</span>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button type="button" class="btn-outline" style="padding:2px 8px; font-size:0.72rem;" onclick="editProblemItem('${prob.id}')">수정</button>
-            <button type="button" class="btn-outline btn-reset" style="padding:2px 8px; font-size:0.72rem;" onclick="deleteProblemItem('${prob.id}')">삭제</button>
-          </div>
-        </div>
-        <div class="problem-study-row">
-          <label>학습 상태</label>
-          <select onchange="updateProblemStudyStatus('${prob.id}',this.value)">
-            ${Object.keys(statusLabels).map(k=>`<option value="${k}" ${(prob.studyStatus||'unseen')===k?'selected':''}>${statusLabels[k]}</option>`).join('')}
-          </select>
-          <label>관련 이론</label>
-          <select onchange="linkProblemTheory('${prob.id}',this.value)">
-            <option value="">연결 안 함</option>${theoryOptions}
-          </select>
-        </div>
-        <div>${renderLinesHtml(prob.contentLines)}</div>
-      </div>
-    `;
+    const isWrong = prob.lastCorrect === false || prob.studyStatus === 'wrong';
+    return `<div class="prob-card ${isCalc ? 'calc' : 'general'} ${isStarred ? 'starred' : ''}">
+      <div class="prob-header"><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;">
+        <button type="button" class="star-btn ${isStarred ? 'active' : ''}" title="${isStarred ? '별표 해제' : '별표 표시'}" onclick="toggleProblemStar('${prob.id}')">${isStarred ? '★' : '☆'}</button>
+        <span class="prob-badge ${isCalc ? 'calc' : 'general'}">${isCalc ? '계산' : '일반'}</span>
+        ${isWrong ? '<span class="prob-badge" style="background:#fee2e2;color:#b91c1c;">오답</span>' : ''}
+        <span class="prob-title">${escapeHtml(prob.title || '제목 없는 문제')}</span></div>
+        <button type="button" class="btn-primary" style="padding:5px 10px;font-size:.76rem;white-space:nowrap;" onclick="startCbtPractice('${prob.id}')">풀기</button></div></div>`;
   }
 
+  window.startCbtPractice = function(problemId) {
+    ensureSelectedNoteCert();
+    const bucket = studyNotes[selectedNoteCertName];
+    const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
+      viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
+      viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
+    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);
+    if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
+    let index = 0, selected = '', submitted = false, correctCount = 0;
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:10002;display:flex;align-items:center;justify-content:center;padding:12px;';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'width:min(760px,100%);max-height:94vh;overflow:auto;background:#fff;border-radius:14px;padding:18px;color:#172033;box-shadow:0 20px 60px rgba(0,0,0,.3);';
+    overlay.appendChild(panel);
+    const close = () => overlay.remove();
+    function draw() {
+      const p = playable[index], c = p.cbt; selected = ''; submitted = false; panel.innerHTML = '';
+      const top = document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;margin-bottom:14px;color:#64748b;font-size:.84rem;';
+      top.innerHTML='<strong>'+escapeHtml(selectedNoteCertName)+'</strong><span>'+(index+1)+' / '+playable.length+'</span>';
+      const question=document.createElement('h3'); question.textContent=c.question; question.style.cssText='font-size:1rem;line-height:1.7;margin:0 0 18px;white-space:pre-wrap;';
+      const choices=document.createElement('div'); choices.style.cssText='display:flex;flex-direction:column;gap:9px;';
+      c.options.forEach(opt=>{ const label=document.createElement('label'); label.style.cssText='display:flex;gap:9px;padding:12px;border:1px solid #dbe2ea;border-radius:9px;cursor:pointer;line-height:1.5;'; const radio=document.createElement('input'); radio.type='radio'; radio.name='cbt-answer'; radio.value=opt.label; radio.style.marginTop='4px'; radio.addEventListener('change',()=>selected=opt.label); const t=document.createElement('span'); t.textContent=opt.label+' '+opt.text; label.append(radio,t); choices.appendChild(label); });
+      const feedback=document.createElement('div'); feedback.style.cssText='margin-top:14px;line-height:1.65;font-size:.88rem;';
+      const actions=document.createElement('div'); actions.style.cssText='display:flex;justify-content:space-between;gap:8px;margin-top:18px;';
+      const exit=document.createElement('button'); exit.className='btn-outline'; exit.textContent='그만 풀기'; exit.onclick=close;
+      const next=document.createElement('button'); next.className='btn-primary'; next.textContent='답안 제출';
+      next.onclick=()=>{
+        if(!submitted){ if(!selected){alert('답을 선택해 주세요.');return;} submitted=true; const ok=selected===c.correctAnswer; if(ok) correctCount++; p.lastAnswer=selected; p.lastCorrect=ok; p.lastAttemptAt=new Date().toLocaleDateString('ko-KR'); p.attemptCount=(Number(p.attemptCount)||0)+1; p.studyStatus=ok?'mastered':'wrong'; save(); feedback.innerHTML='<div style="padding:12px;border-radius:8px;background:'+(ok?'#dcfce7':'#fee2e2')+';color:'+(ok?'#166534':'#991b1b')+';font-weight:800;">'+(ok?'정답입니다.':'오답입니다. 정답: '+escapeHtml(c.correctAnswer))+'</div>'+(c.explanation?'<div style="margin-top:10px;white-space:pre-wrap;"><strong>해설</strong><br>'+escapeHtml(c.explanation)+'</div>':''); next.textContent=index===playable.length-1?'결과 보기':'다음 문제'; return; }
+        if(index<playable.length-1){index++;draw();}else{panel.innerHTML='<h3>풀이 결과</h3><p style="font-size:1.1rem;font-weight:800;">'+playable.length+'문제 중 '+correctCount+'문제 정답</p><p>정답률 '+Math.round(correctCount/playable.length*100)+'%</p><p style="color:#64748b;font-size:.86rem;">오답은 오답 문제에, 별표한 문제는 별표 문제에 자동으로 모입니다.</p>'; const done=document.createElement('button');done.className='btn-primary';done.textContent='닫기';done.onclick=close;panel.appendChild(done);}
+      };
+      actions.append(exit,next); panel.append(top,question,choices,feedback,actions);
+    }
+    document.body.appendChild(overlay); draw();
+  };
   function renderNotesSection() {
     ensureSelectedNoteCert();
     const certs = getNoteCertList();
@@ -1611,6 +1624,7 @@ window.addEventListener('error', function(ev) {
       save();
     }
     const revisitAll = bucket.problems.filter(p => Boolean(p.starred));
+    const wrongAll = bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong');
     const theoryToggle = document.getElementById('theory-view-toggle');
     if (theoryToggle) {
       theoryToggle.style.display = (viewFilter === 'all' || viewFilter === 'theory' || viewFilter === 'review') ? 'flex' : 'none';
@@ -1628,7 +1642,9 @@ window.addEventListener('error', function(ev) {
 
     const revisitFilterBtn = document.getElementById('filter-revisit');
     if (revisitFilterBtn) {
-      revisitFilterBtn.textContent = `⭐ 다시 볼 문제 (${revisitAll.length})`;
+      revisitFilterBtn.textContent = `⭐ 별표 문제 (${revisitAll.length})`;
+      const wrongFilterBtn = document.getElementById('filter-wrong');
+      if (wrongFilterBtn) wrongFilterBtn.textContent = `오답 문제 (${wrongAll.length})`;
     }
 
     const keyword = (document.getElementById('note-search-input').value || '').trim().toLowerCase();
@@ -1640,19 +1656,20 @@ window.addEventListener('error', function(ev) {
         (lines || []).join('\n').toLowerCase().includes(keyword);
     };
 
-    if (viewFilter === 'revisit') {
-      const filteredRevisit = revisitAll.filter(p => matchesKeyword(p.title, p.contentLines));
+    if (viewFilter === 'revisit' || viewFilter === 'wrong') {
+      const sourceList = viewFilter === 'revisit' ? revisitAll : wrongAll;
+      const filteredRevisit = sourceList.filter(p => matchesKeyword(p.title, p.contentLines));
       if (filteredRevisit.length === 0) {
-        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">다시 볼 문제로 이동된 항목이 없습니다. 카드의 ☆ 별표를 눌러 이동해 보세요.</div>`;
+        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:24px; font-size:0.88rem;">해당 조건에 맞는 문제가 없습니다.</div>`;
         return;
       }
       container.innerHTML = `
         <details class="part-card revisit-card" open>
           <summary class="part-summary">
-            <span>⭐ 다시 볼 문제 (${filteredRevisit.length}건)</span>
+            <span>${viewFilter === 'revisit' ? '⭐ 별표 문제' : '오답 문제'} (${filteredRevisit.length}건)</span>
           </summary>
           <div class="part-body">
-            ${filteredRevisit.map(renderProbCard).join('')}
+            <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="btn-primary" onclick="startCbtPractice()">이 목록 모두 풀기</button></div>${filteredRevisit.map(renderProbCard).join('')}
           </div>
         </details>
       `;
@@ -1669,6 +1686,7 @@ window.addEventListener('error', function(ev) {
 
     const filteredProbs = bucket.problems.filter(prob => {
       if (viewFilter === 'theory') return false;
+      if (viewFilter === 'wrong' && prob.lastCorrect !== false && prob.studyStatus !== 'wrong') return false;
       if (viewFilter === 'review' && !['wrong', 'review', 'learning'].includes(prob.studyStatus || '') && !prob.starred) return false;
       if (viewFilter === 'problems') { /* 모든 CBT 문제 표시 */ }
       const isCalc = isCalcProblemTitle(prob.title) || prob.probType === 'calc';
@@ -1736,6 +1754,7 @@ window.addEventListener('error', function(ev) {
               <span>${groupTitle} (총 ${items.length}건 · 일반 ${genItems.length} / 계산 ${calcItems.length})</span>
             </summary>
             <div class="part-body">
+              <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button type="button" class="btn-primary" onclick="startCbtPractice()">이 목록 모두 풀기</button></div>
               ${genItems.length > 0 ? `<div class="h-level-1">일반 (${genItems.length})</div>${genItems.map(renderProbCard).join('')}` : ''}
               ${calcItems.length > 0 ? `<div class="h-level-1" style="background:#fef3c7; color:#92400e; border-left-color:#d97706;">계산 (${calcItems.length})</div>${calcItems.map(renderProbCard).join('')}` : ''}
             </div>
