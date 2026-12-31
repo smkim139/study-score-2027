@@ -1588,8 +1588,7 @@ window.addEventListener('error', function(ev) {
     const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
-    const playable = source.filter(p => p.cbt && p.cbt.question && p.cbt.correctAnswer &&
-      (p.cbt.type === 'subjective' || !Array.isArray(p.cbt.options) || p.cbt.options.length < 2 || p.cbt.options.length >= 2));
+    const playable = source.filter(p => p.cbt && p.cbt.question && p.cbt.correctAnswer);
     if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
     let index = 0, selected = '', typedAnswer = '', submitted = false, correctCount = 0;
