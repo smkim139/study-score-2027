@@ -1588,7 +1588,15 @@ window.addEventListener('error', function(ev) {
     const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
-    const playable = source.filter(p => p.cbt && p.cbt.question && p.cbt.correctAnswer);
+    // 기존에 저장된 문제 중 cbt 객체가 없더라도 원문(contentLines)에서 문제·보기·정답을 임시 복원
+    const playable = source.map(p => {
+      const parsedCbt = p.cbt && p.cbt.question && p.cbt.correctAnswer
+        ? p.cbt
+        : parseCbtFields(p.title || '', p.contentLines || []);
+      return parsedCbt && parsedCbt.question && parsedCbt.correctAnswer
+        ? Object.assign({}, p, { cbt: parsedCbt })
+        : null;
+    }).filter(Boolean);
     if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
     let index = 0, selected = '', typedAnswer = '', submitted = false, correctCount = 0;
