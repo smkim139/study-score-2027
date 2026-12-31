@@ -865,6 +865,7 @@ window.addEventListener('error', function(ev) {
     const lines = (sourceLines || []).map(line => String(line || '').trim()).filter(Boolean);
     const optionPattern = /^([①②③④⑤⑥⑦⑧⑨⑩]|[1-5][.)、])\s*(.*)$/;
     const answerPattern = /^(?:정답|답|정답번호)\s*[:：=]?\s*([①②③④⑤⑥⑦⑧⑨⑩1-5])(?:번)?\s*$/i;
+    const freeAnswerPattern = /^(?:정답|답)\s*[:：=]\s*(.+)$/i;
     const explanationPattern = /^(?:해설|풀이|정답해설)\s*[:：]?\s*(.*)$/i;
     const options = [];
     const questionLines = [String(title || '').replace(/^[□ㅁ]\s*(?:\[.*?\]\s*)?/, '').trim()];
@@ -873,9 +874,10 @@ window.addEventListener('error', function(ev) {
     let answer = '';
     lines.forEach(line => {
       const answerMatch = line.match(answerPattern);
+      const freeAnswerMatch = line.match(freeAnswerPattern);
       const explanationMatch = line.match(explanationPattern);
       const optionMatch = line.match(optionPattern);
-      if (answerMatch) { answer = answerMatch[1]; section = 'after'; return; }
+      if (answerMatch || freeAnswerMatch) { answer = (answerMatch || freeAnswerMatch)[1].trim(); section = 'after'; return; }
       if (explanationMatch) {
         section = 'explanation';
         if (explanationMatch[1]) explanationLines.push(explanationMatch[1]);
@@ -897,7 +899,8 @@ window.addEventListener('error', function(ev) {
       options,
       correctAnswer: normalizedAnswer,
       explanation: explanationLines.join('\n'),
-      ready: options.length >= 2 && options.some(option => option.label === normalizedAnswer)
+      type: options.length >= 2 ? 'choice' : 'subjective',
+      ready: Boolean(questionLines.filter(Boolean).join('\n').trim() && normalizedAnswer) && (options.length >= 2 ? options.some(option => option.label === normalizedAnswer) : true)
     };
   }
 
@@ -935,14 +938,13 @@ window.addEventListener('error', function(ev) {
       };
       const question = makeArea(cbt.question, 3);
       const options = makeArea(cbt.options.map(o => o.label + ' ' + o.text).join('\n'), Math.max(3, cbt.options.length));
-      const answer = document.createElement('select');
-      answer.style.cssText = 'padding:8px;border:1px solid #cbd5e1;border-radius:7px;min-width:110px;';
-      [['','정답 선택'],...['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'].map(v=>[v,v])].forEach(([value,label]) => {
-        const option=document.createElement('option'); option.value=value; option.textContent=label; answer.appendChild(option);
-      });
+      const answer = document.createElement('input');
+      answer.type = 'text';
+      answer.placeholder = cbt.options.length >= 2 ? '정답 보기 번호 (예: ③)' : '주관식 정답 입력';
       answer.value = cbt.correctAnswer || '';
+      answer.style.cssText = 'width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:7px;';
       const explanation = makeArea(cbt.explanation, 3);
-      card.append(title, makeLabel('문제'), question, makeLabel('보기 (한 줄에 하나씩)'), options, makeLabel('정답'), answer, makeLabel('해설'), explanation);
+      card.append(title, makeLabel('문제'), question, makeLabel('보기 (객관식인 경우 한 줄에 하나씩, 주관식은 비워두기)'), options, makeLabel('정답 (주관식은 정답 내용 입력)'), answer, makeLabel('해설'), explanation);
       panel.appendChild(card);
       rows.push({ problem, question, options, answer, explanation });
     });
@@ -970,7 +972,8 @@ window.addEventListener('error', function(ev) {
           options: parsedOptions,
           correctAnswer: row.answer.value,
           explanation: row.explanation.value.trim(),
-          ready: parsedOptions.length >= 2 && parsedOptions.some(o => o.label === row.answer.value)
+          type: parsedOptions.length >= 2 ? 'choice' : 'subjective',
+          ready: Boolean(row.question.value.trim() && row.answer.value.trim()) && (parsedOptions.length >= 2 ? parsedOptions.some(o => o.label === row.answer.value.trim()) : true)
         };
       });
       overlay.remove();
@@ -1585,10 +1588,11 @@ window.addEventListener('error', function(ev) {
     const source = problemId ? bucket.problems.filter(p => p.id === problemId) :
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
-    const playable = source.filter(p => p.cbt && p.cbt.question && Array.isArray(p.cbt.options) && p.cbt.options.length >= 2 && p.cbt.correctAnswer);
+    const playable = source.filter(p => p.cbt && p.cbt.question && p.cbt.correctAnswer &&
+      (p.cbt.type === 'subjective' || (Array.isArray(p.cbt.options) && p.cbt.options.length >= 2)));
     if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
-    let index = 0, selected = '', submitted = false, correctCount = 0;
+    let index = 0, selected = '', typedAnswer = '', submitted = false, correctCount = 0;
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.72);z-index:10002;display:flex;align-items:center;justify-content:center;padding:12px;';
     const panel = document.createElement('div');
@@ -1607,14 +1611,45 @@ window.addEventListener('error', function(ev) {
       const question=document.createElement('h3'); question.textContent=mainQuestion; question.style.cssText='font-size:1rem;line-height:1.7;margin:0 0 18px;white-space:pre-wrap;font-weight:800;';
       let contextBox=null;
       if(contextText){contextBox=document.createElement('div');contextBox.textContent=contextText;contextBox.style.cssText='white-space:pre-wrap;background:#f1f5f9;border:1px solid #e2e8f0;border-left:4px solid #cbd5e1;border-radius:9px;padding:12px 14px;margin:-6px 0 18px;color:#475569;font-size:.9rem;line-height:1.7;font-weight:400;';}
+      const isSubjective = c.type === 'subjective' || !Array.isArray(c.options) || c.options.length < 2;
       const choices=document.createElement('div'); choices.style.cssText='display:flex;flex-direction:column;gap:9px;';
-      c.options.forEach(opt=>{ const label=document.createElement('label'); label.style.cssText='display:flex;gap:9px;padding:12px;border:1px solid #dbe2ea;border-radius:9px;cursor:pointer;line-height:1.5;'; const radio=document.createElement('input'); radio.type='radio'; radio.name='cbt-answer'; radio.value=opt.label; radio.style.marginTop='4px'; radio.addEventListener('change',()=>selected=opt.label); const t=document.createElement('span'); t.textContent=opt.label+' '+opt.text; label.append(radio,t); choices.appendChild(label); });
+      let answerField = null;
+      if (isSubjective) {
+        const answerLabel=document.createElement('label'); answerLabel.textContent='내 답안'; answerLabel.style.cssText='display:block;font-size:.82rem;font-weight:700;margin-bottom:6px;';
+        answerField=document.createElement('textarea'); answerField.rows=3; answerField.placeholder='답안을 직접 입력하세요.'; answerField.style.cssText='width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;line-height:1.5;resize:vertical;';
+        answerField.addEventListener('input',()=>typedAnswer=answerField.value);
+        choices.append(answerLabel,answerField);
+      } else {
+        c.options.forEach(opt=>{ const label=document.createElement('label'); label.style.cssText='display:flex;gap:9px;padding:12px;border:1px solid #dbe2ea;border-radius:9px;cursor:pointer;line-height:1.5;'; const radio=document.createElement('input'); radio.type='radio'; radio.name='cbt-answer'; radio.value=opt.label; radio.style.marginTop='4px'; radio.addEventListener('change',()=>selected=opt.label); const t=document.createElement('span'); t.textContent=opt.label+' '+opt.text; label.append(radio,t); choices.appendChild(label); });
+      }
       const feedback=document.createElement('div'); feedback.style.cssText='margin-top:14px;line-height:1.65;font-size:.88rem;';
       const actions=document.createElement('div'); actions.style.cssText='display:flex;justify-content:space-between;gap:8px;margin-top:18px;';
       const exit=document.createElement('button'); exit.className='btn-outline'; exit.textContent='그만 풀기'; exit.onclick=close;
-      const next=document.createElement('button'); next.className='btn-primary'; next.textContent='답안 제출';
+      const next=document.createElement('button'); next.className='btn-primary'; next.textContent=isSubjective?'정답 확인':'답안 제출';
       next.onclick=()=>{
-        if(!submitted){ if(!selected){alert('답을 선택해 주세요.');return;} submitted=true; const ok=selected===c.correctAnswer; if(ok) correctCount++; p.lastAnswer=selected; p.lastCorrect=ok; p.lastAttemptAt=new Date().toLocaleDateString('ko-KR'); p.attemptCount=(Number(p.attemptCount)||0)+1; p.studyStatus=ok?'mastered':'wrong'; save(); feedback.innerHTML='<div style="padding:12px;border-radius:8px;background:'+(ok?'#dcfce7':'#fee2e2')+';color:'+(ok?'#166534':'#991b1b')+';font-weight:800;">'+(ok?'정답입니다.':'오답입니다. 정답: '+escapeHtml(c.correctAnswer))+'</div>'+(c.explanation?'<div style="margin-top:10px;white-space:pre-wrap;"><strong>해설</strong><br>'+escapeHtml(c.explanation)+'</div>':''); next.textContent=index===playable.length-1?'결과 보기':'다음 문제'; return; }
+        if(!submitted){
+          if(isSubjective){
+            if(!typedAnswer.trim()){alert('답안을 입력해 주세요.');return;}
+            const judge=document.createElement('div'); judge.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;';
+            const mark=(isCorrect)=>{
+              submitted=true; const ok=Boolean(isCorrect); if(ok) correctCount++;
+              p.lastAnswer=typedAnswer.trim(); p.lastCorrect=ok; p.lastAttemptAt=new Date().toLocaleDateString('ko-KR');
+              p.attemptCount=(Number(p.attemptCount)||0)+1; p.studyStatus=ok?'mastered':'wrong'; save();
+              answerField.disabled=true; judge.remove();
+              feedback.innerHTML='<div style="padding:12px;border-radius:8px;background:'+(ok?'#dcfce7':'#fee2e2')+';color:'+(ok?'#166534':'#991b1b')+';font-weight:800;">'+(ok?'정답으로 기록했습니다.':'오답으로 기록했습니다.')+'</div><div style="margin-top:10px;padding:10px;background:#f1f5f9;border-radius:8px;white-space:pre-wrap;"><strong>정답</strong>\n'+escapeHtml(c.correctAnswer)+'</div>'+(c.explanation?'<div style="margin-top:10px;white-space:pre-wrap;"><strong>해설</strong><br>'+escapeHtml(c.explanation)+'</div>':'');
+              next.textContent=index===playable.length-1?'결과 보기':'다음 문제';
+            };
+            ['정답','오답'].forEach(label=>{const b=document.createElement('button');b.type='button';b.className='btn-primary';b.textContent=label;b.onclick=()=>mark(label==='정답');judge.appendChild(b);});
+            feedback.innerHTML='<div style="font-size:.82rem;color:#475569;">입력한 답안을 확인한 뒤 직접 채점하세요.</div>'; feedback.appendChild(judge);
+            return;
+          }
+          if(!selected){alert('답을 선택해 주세요.');return;}
+          submitted=true; const ok=selected===c.correctAnswer; if(ok) correctCount++;
+          p.lastAnswer=selected; p.lastCorrect=ok; p.lastAttemptAt=new Date().toLocaleDateString('ko-KR');
+          p.attemptCount=(Number(p.attemptCount)||0)+1; p.studyStatus=ok?'mastered':'wrong'; save();
+          feedback.innerHTML='<div style="padding:12px;border-radius:8px;background:'+(ok?'#dcfce7':'#fee2e2')+';color:'+(ok?'#166534':'#991b1b')+';font-weight:800;">'+(ok?'정답입니다.':'오답입니다. 정답: '+escapeHtml(c.correctAnswer))+'</div>'+(c.explanation?'<div style="margin-top:10px;white-space:pre-wrap;"><strong>해설</strong><br>'+escapeHtml(c.explanation)+'</div>':'');
+          next.textContent=index===playable.length-1?'결과 보기':'다음 문제'; return;
+        }
         if(index<playable.length-1){index++;draw();}else{panel.innerHTML='<h3>풀이 결과</h3><p style="font-size:1.1rem;font-weight:800;">'+playable.length+'문제 중 '+correctCount+'문제 정답</p><p>정답률 '+Math.round(correctCount/playable.length*100)+'%</p><p style="color:#64748b;font-size:.86rem;">오답은 오답 문제에, 별표한 문제는 별표 문제에 자동으로 모입니다.</p>'; const done=document.createElement('button');done.className='btn-primary';done.textContent='닫기';done.onclick=close;panel.appendChild(done);}
       };
       actions.append(exit,next); panel.append(top,question); if(contextBox) panel.appendChild(contextBox); panel.append(choices,feedback,actions);
