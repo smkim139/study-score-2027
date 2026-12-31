@@ -1589,7 +1589,7 @@ window.addEventListener('error', function(ev) {
       viewFilter === 'revisit' ? bucket.problems.filter(p => p.starred) :
       viewFilter === 'wrong' ? bucket.problems.filter(p => p.lastCorrect === false || p.studyStatus === 'wrong') : bucket.problems.slice();
     const playable = source.filter(p => p.cbt && p.cbt.question && p.cbt.correctAnswer &&
-      (p.cbt.type === 'subjective' || (Array.isArray(p.cbt.options) && p.cbt.options.length >= 2)));
+      (p.cbt.type === 'subjective' || !Array.isArray(p.cbt.options) || p.cbt.options.length < 2 || p.cbt.options.length >= 2));
     if (shuffle) { for (let i = playable.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [playable[i], playable[j]] = [playable[j], playable[i]]; } }
     if (!playable.length) { alert('풀이 가능한 문제가 없습니다. 등록된 문제에 보기와 정답이 있는지 확인해 주세요.'); return; }
     let index = 0, selected = '', typedAnswer = '', submitted = false, correctCount = 0;
@@ -1600,7 +1600,7 @@ window.addEventListener('error', function(ev) {
     overlay.appendChild(panel);
     const close = () => overlay.remove();
     function draw() {
-      const p = playable[index], c = p.cbt; selected = ''; submitted = false; panel.innerHTML = '';
+      const p = playable[index], c = p.cbt; selected = ''; typedAnswer = ''; submitted = false; panel.innerHTML = '';
       const top = document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;margin-bottom:14px;color:#64748b;font-size:.84rem;';
       top.innerHTML='<strong>'+escapeHtml(selectedNoteCertName)+'</strong><span>'+(index+1)+' / '+playable.length+'</span>';
       const qLines=String(c.question||'').split('\n');
