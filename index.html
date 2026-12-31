@@ -366,8 +366,8 @@
         </div>
 
         <div class="panel" style="margin-bottom:0;">
-          <div class="panel-title">기확보 자격증 (5.5점)</div>
-          <div class="held-list">
+          <div class="panel-title" id="held-cert-title">기확보 자격증 (5.5점)</div>
+          <div class="held-list" id="held-cert-list">
             <span class="held-chip">석사 (1.5)</span>
             <span class="held-chip">정보처리기사 (1.0)</span>
             <span class="held-chip">농협PC 1급 (1.0)</span>
@@ -2313,6 +2313,16 @@ window.addEventListener('error', function(ev) {
         }
       }
     });
+
+    const heldList = document.getElementById('held-cert-list');
+    const heldTitle = document.getElementById('held-cert-title');
+    const passedExams = activeList.filter(e => e.status === 'passed');
+    if (heldList) {
+      const existingHeld = ['<span class="held-chip">석사 (1.5)</span>','<span class="held-chip">정보처리기사 (1.0)</span>','<span class="held-chip">농협PC 1급 (1.0)</span>','<span class="held-chip">ADsP (0.5)</span>','<span class="held-chip">외환전문역 1종 (0.5)</span>','<span class="held-chip">은행 FP (0.5)</span>','<span class="held-chip">ARPS (0.5)</span>'];
+      const passedChips = passedExams.map(e => '<span class="held-chip">' + escapeHtml(e.name) + ' (' + Number(e.pts || 0).toFixed(1) + ')</span>');
+      heldList.innerHTML = existingHeld.concat(passedChips).join('');
+    }
+    if (heldTitle) heldTitle.textContent = '기확보 자격증 (' + confirmed.toFixed(1) + '점)';
 
     const remain = Math.max(0, TARGET_SCORE - confirmed);
     const pct = Math.min(100, Math.round((confirmed / TARGET_SCORE) * 100));
